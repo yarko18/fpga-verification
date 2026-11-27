@@ -5,6 +5,12 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 # Changelog
 
+## unreleased
+
+- Standardized VIP modeling guidance around CONTROL/USER/VIDEO packet methods,
+  explicit packet predictions, and scoreboard dispatch without IP calculations.
+
+
 ## 1.3.0 - 26/11/2026
 
 - Exposed the installed distribution version as `fpga_verification.__version__`.

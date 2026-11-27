@@ -208,86 +208,84 @@ control, user, or shape-only checks.
 produce a packet with the correct type and size. It is an active check, not a
 skipped comparison.
 
+## Behavior-model packet interface
+
+VIP IP models use `process_control_packet()`, `process_user_packet()` and
+`process_video_packet()`. The custom scoreboard calls these methods directly
+from `process_input_packet()`; separate per-packet scoreboard wrappers are not
+needed. See [Modelling DUT behavior](modeling.md) for ownership of state,
+geometry and functional calculations.
+
 ## User packet policy
 
-`UserPacketPolicy` describes the common mapping for input user packets.
+`process_user_packet()` returns an expected `VIPUserPacket`, or `None` when the
+input packet is discarded. Returning the input packet expresses passthrough;
+returning a newly constructed packet expresses a payload transformation.
+The behavior model makes this decision from the IP configuration and state.
 
-| Policy | Custom scoreboard action | Result at the output |
-| --- | --- | --- |
-| `DROP` | add no expectation | any user output is unexpected |
-| `PASSTHROUGH` | add an exact expectation for the input packet | type and payload must be unchanged |
-
-`DROP` is the default. The base class stores the policy value but does not
-apply it automatically. The custom scoreboard must read the policy and create
-the required expectation.
-
-```python
-def process_input_user_packet(self, packet):
-    if self.user_packet_policy is UserPacketPolicy.PASSTHROUGH:
-        self.add_expectation(PacketExpectation(packet))
-```
-
-These two policies cover unchanged and removed user packets. If the DUT
-transforms a user payload, the custom scoreboard should calculate the new
-payload and add an exact `VIPUserPacket` expectation directly.
+`BaseVIPScoreboard` does not apply its `UserPacketPolicy` attribute automatically.
+The packet-model interface does not use that attribute to make IP decisions.
 
 ## Video packet policy
 
-Video behavior can change from one packet to the next because it often depends
-on register state, a warm-up period, or frame history. A behavior-model video
-operation therefore returns one `VideoPacketResult` for each input video
-packet.
+`process_video_packet()` returns one `VideoPacketResult` for each input VIDEO
+packet. For packet-based models, the result has the following contract:
 
-| Policy | Required model result | Custom scoreboard action |
+| Policy | Model result | Custom scoreboard action |
 | --- | --- | --- |
-| `EXACT` | expected frame or payload; optional tolerance | create an exact video expectation |
-| `SHAPE` | expected data is optional | create a video reference with the correct output payload length and use `CheckMode.SHAPE` |
-| `DROP` | no expected data and zero tolerance | add no expectation |
+| `EXACT` | expected `VIPVideoPacket`; optional tolerance | add an exact expectation |
+| `SHAPE` | `VIPVideoPacket` with the expected output payload length | add a shape expectation |
+| `DROP` | no expected packet and zero tolerance | add no expectation |
 
-Use the factory methods to make the contract clear:
-
-```python
-VideoPacketResult.exact(expected_frame, tolerance=1)
-VideoPacketResult.shape(reason="output content is not defined")
-VideoPacketResult.drop(reason="no output during this state")
-```
-
-`EXACT` requires an expected value. `DROP` rejects both an expected value and a
-non-zero tolerance. `SHAPE` may omit expected data, but the custom scoreboard
-must still build a `VIPVideoPacket` reference with the correct output payload
-length.
+The generic `VideoPacketResult` container accepts arbitrary expected values,
+and permits omitted SHAPE data. The shared VIP IP convention is stricter:
+EXACT and SHAPE always contain an explicit expected `VIPVideoPacket`, so the
+scoreboard never has to infer IP-specific output geometry or payload length.
 
 `VideoPacketResult` is the boundary between the behavior model and the custom
-scoreboard. `BaseVIPScoreboard` does not consume it directly. The custom
-scoreboard converts it to `PacketExpectation`:
+scoreboard. `BaseVIPScoreboard` consumes `PacketExpectation`, not model results.
+The dispatch is the same for frame-processing and symbol-conversion IPs:
 
 ```python
-def process_input_video_packet(self, packet):
-    frame = self.decode_input_frame(packet)  # Custom protocol adapter.
-    result = self.behavior_model.process_video_frame(frame)
+def process_input_packet(self, packet):
+    check = CheckMode.EXACT
+    reason = ""
+    tolerance = 0
 
-    if result.policy is VideoPacketPolicy.DROP:
-        return
+    if isinstance(packet, VIPControlPacket):
+        expected = self.behavior_model.process_control_packet(packet)
+    elif isinstance(packet, VIPUserPacket):
+        expected = self.behavior_model.process_user_packet(packet)
+        if expected is None:
+            return
+    elif isinstance(packet, VIPVideoPacket):
+        result = self.behavior_model.process_video_packet(packet)
+        if not isinstance(result, VideoPacketResult):
+            raise TypeError("process_video_packet() must return VideoPacketResult")
+        if result.policy is VideoPacketPolicy.DROP:
+            return
+        if not isinstance(result.expected, VIPVideoPacket):
+            raise TypeError("VIDEO prediction must contain a VIPVideoPacket")
+        expected = result.expected
+        check = CheckMode(result.policy.value)
+        reason = result.reason
+        tolerance = result.tolerance
+    else:
+        raise AssertionError(f"Unsupported input packet type: {packet.packet_type}")
 
-    expected_packet = self.build_video_reference(packet, result)
     self.add_expectation(
         PacketExpectation(
-            expected_packet,
-            check=CheckMode(result.policy.value),
-            reason=result.reason,
-            tolerance=result.tolerance,
+            expected,
+            check=check,
+            reason=reason,
+            tolerance=tolerance,
         )
     )
 ```
 
-Here `decode_input_frame()` and `build_video_reference()` are custom helpers,
-not library methods. They handle the input and output formats of the DUT. For
-an exact result, the second helper normally encodes `result.expected`. For a
-shape result, it creates a reference packet of the required output length.
-
-Control packets do not use `UserPacketPolicy` or `VideoPacketPolicy`. The
-custom scoreboard creates their `PacketExpectation` directly. It can preserve
-the input geometry or calculate a new output geometry.
+`process_control_packet()` records input geometry in the model and returns the
+expected output CONTROL packet, including its geometry and interlacing. The
+scoreboard queues that prediction directly.
 
 ## Connect monitors to the scoreboard
 

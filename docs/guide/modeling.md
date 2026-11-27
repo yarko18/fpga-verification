@@ -34,61 +34,81 @@ Use ordinary Python tests for boundaries, rounding, saturation and randomized
 input. If a calculation returns several diagnostic values, return a dataclass
 instead of placing them in hidden mutable state.
 
-## Behavior model: visible state and time
+## Behavior model: packet predictions and component state
 
-Add a behavior model when prediction depends on accepted register writes,
-operating mode, frame history, command completion or reset. Its public methods
-should name component operations rather than protocol containers:
+For a VIP IP, use one packet interface for all three packet kinds:
+
+| Method | Input | Result |
+| --- | --- | --- |
+| `process_control_packet()` | `VIPControlPacket` | expected `VIPControlPacket` |
+| `process_user_packet()` | `VIPUserPacket` | expected `VIPUserPacket`, or `None` for a drop |
+| `process_video_packet()` | `VIPVideoPacket` | `VideoPacketResult` |
+
+The behavior model owns the latest input CONTROL geometry, accepted register
+writes, operating mode, frame history and reset state. It uses `VIPFrameCodec`
+to translate between packets and functional-model frames. Symbol conversions
+can operate directly on payloads instead; that choice stays inside the model.
+The functional model remains independent of packet objects and UVM.
+
+For example, a frame-processing model handles VIDEO as follows:
 
 ```python
-class TransformBehaviorModel:
-    def __init__(self, functional_model):
-        self.functional_model = functional_model
-        self.reset()
+def process_video_packet(self, packet):
+    if self.last_input_size is None:
+        raise AssertionError("Input VIDEO packet arrived before CONTROL packet")
+    if not self._input_video_matches_control(packet):
+        return VideoPacketResult.shape(packet, reason="malformed input video")
 
-    def reset(self):
-        self.coefficient_0 = 1
-        self.coefficient_1 = 0
-
-    def process_register_write(self, address, data):
-        ...
-
-    def process_video_frame(self, frame):
-        expected = self.functional_model.process_frame(
-            frame,
-            self.coefficient_0,
-            self.coefficient_1,
-        )
-        return VideoPacketResult.exact(expected)
+    frame = self.vip_input_codec.video_packet_to_frame(
+        packet, self.last_input_size,
+    )
+    expected_frame = self.functional_model.process_frame(
+        frame, self.coefficient_0, self.coefficient_1,
+    )
+    expected_packet = self.vip_output_codec.frame_to_video_packet(
+        expected_frame, self.last_input_size,
+    )
+    return VideoPacketResult.exact(expected_packet)
 ```
 
-Avoid a universal `process_packet()` method. Control writes, frames, external
-memory updates and completion events have different semantic meaning.
+Here `_input_video_matches_control()` is a private model helper comparing the
+payload length with the last CONTROL geometry. A model that changes geometry
+must encode its result with the predicted output size. Its
+`process_control_packet()` must return that same geometry.
 
-## Custom scoreboard: protocol adaptation
+Keep register writes, memory updates and completion events as separate explicit
+methods: they have different semantics from stream packets.
 
-The custom scoreboard is the only layer that needs both protocol objects and
-the behavior model. It may:
+## Custom scoreboard: dispatch and expectations
 
-- dispatch control, user and video packets;
-- decode a video payload using active control geometry;
-- forward an accepted control-bus write;
-- encode a model result as an output packet;
-- create zero or more ordered expectations.
+The custom scoreboard's single `process_input_packet()` dispatches directly to
+the three behavior-model methods. It wraps the returned packets in
+`PacketExpectation` and submits them to `BaseVIPScoreboard` for ordered
+comparison. VIDEO policy, reason and tolerance come from `VideoPacketResult`.
+USER `None` and VIDEO `DROP` add no expectation.
 
-Keep arithmetic and long-lived component state out of this layer.
+The scoreboard forwards accepted register writes to `process_register_write()`
+and reset to `reset()`. It does not calculate pixel values, transform USER
+payloads, choose input geometry or infer output length. The base scoreboard
+retains observed output geometry for comparisons and owns the expectation queue.
 
 ## Explicit output policy
 
-One input video packet should result in an explicit policy:
+For these packet-based behavior models, use:
 
-- `VideoPacketResult.exact(value, tolerance=...)` when content is predictable;
-- `VideoPacketResult.shape(reason=...)` when a packet must exist but its content
-  is not defined;
+- `VideoPacketResult.exact(expected_packet, tolerance=...)` when content is
+  predictable;
+- `VideoPacketResult.shape(expected_packet, reason=...)` when only output type
+  and payload length are predictable;
 - `VideoPacketResult.drop(reason=...)` when no packet should be produced.
 
-Warm-up periods, disabled modes and malformed-input recovery then become visible
-contracts instead of implicit exceptions in a scoreboard.
+EXACT and SHAPE carry an explicit `VIPVideoPacket`. In a SHAPE prediction its
+payload values are irrelevant, but its length must match the expected output.
+For PACK/UNPACK, this is the converted length, not necessarily the input length.
+The scoreboard must not substitute the input packet for an omitted prediction.
+
+Warm-up periods, disabled modes and malformed-input recovery are behavior-model
+decisions. They do not require IP-specific branches in the scoreboard.
 
 ## Reset and external state
 
