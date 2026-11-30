@@ -17,9 +17,9 @@ from fpga_verification.altera.video import (
 )
 from fpga_verification.altera.video.uvm import (
     BaseVIPScoreboard,
-    CheckMode,
+    VIPCheckMode,
     PacketExpectation,
-    VIPVideoPolicy,
+    VIPInputPacketPolicy,
     VIPResult,
 )
 from fpga_verification.altera.video.uvm import scoreboard as scoreboard_module
@@ -60,8 +60,8 @@ def test_add_prediction_queues_exact_shape_and_drop_results():
 
     assert len(scoreboard.expected_queue) == 2
     exact, shape = scoreboard.expected_queue
-    assert exact.check is CheckMode.EXACT
-    assert shape.check is CheckMode.SHAPE
+    assert exact.check is VIPCheckMode.EXACT
+    assert shape.check is VIPCheckMode.SHAPE
     assert shape.reason == "warm-up"
     assert not scoreboard._failure
 
@@ -77,24 +77,24 @@ def test_standard_vip_results_cover_exact_shape_and_drop():
     expected = object()
 
     exact = VIPResult.exact(expected, tolerance=2, reason="model")
-    assert exact.policy is VIPVideoPolicy.EXACT
+    assert exact.policy is VIPInputPacketPolicy.EXACT
     assert exact.expected is expected
     assert exact.tolerance == 2
 
     shape = VIPResult.shape(reason="undefined warm-up data")
-    assert shape.policy is VIPVideoPolicy.SHAPE
+    assert shape.policy is VIPInputPacketPolicy.SHAPE
     assert shape.expected is None
 
     drop = VIPResult.drop(reason="accumulating")
-    assert drop.policy is VIPVideoPolicy.DROP
+    assert drop.policy is VIPInputPacketPolicy.DROP
     assert drop.expected is None
 
 
 def test_standard_vip_result_rejects_invalid_contracts():
     with pytest.raises(ValueError, match="requires an expected value"):
-        VIPResult(VIPVideoPolicy.EXACT)
+        VIPResult(VIPInputPacketPolicy.EXACT)
     with pytest.raises(ValueError, match="cannot have an expected value"):
-        VIPResult(VIPVideoPolicy.DROP, expected=object())
+        VIPResult(VIPInputPacketPolicy.DROP, expected=object())
     with pytest.raises(ValueError, match="must be >= 0"):
         VIPResult.exact(object(), tolerance=-1)
 
@@ -112,7 +112,7 @@ def test_exact_control_comparison_rejects_wrong_geometry():
 def test_shape_control_comparison_still_checks_geometry():
     scoreboard = _scoreboard()
     control = VIPControlPacket(4, 2)
-    scoreboard.add_expectation(PacketExpectation(control, check=CheckMode.SHAPE))
+    scoreboard.add_expectation(PacketExpectation(control, check=VIPCheckMode.SHAPE))
     scoreboard.data_out_export.write(control)
 
     assert not scoreboard.expected_queue
@@ -152,7 +152,7 @@ def test_shape_video_comparison_checks_payload_length_only():
     scoreboard = _scoreboard(fmt)
     scoreboard.add_expectation(PacketExpectation(VIPControlPacket(2, 2)))
     scoreboard.add_expectation(
-        PacketExpectation(_video_packet(fmt, size), check=CheckMode.SHAPE)
+        PacketExpectation(_video_packet(fmt, size), check=VIPCheckMode.SHAPE)
     )
     scoreboard.data_out_export.write(VIPControlPacket(2, 2))
     scoreboard.data_out_export.write(_video_packet(fmt, size, value=7))
@@ -170,7 +170,7 @@ def test_exact_and_shape_user_comparisons_have_explicit_contracts():
 
     scoreboard = _scoreboard()
     scoreboard.add_expectation(
-        PacketExpectation(VIPUserPacket(1, [1, 2]), check=CheckMode.SHAPE)
+        PacketExpectation(VIPUserPacket(1, [1, 2]), check=VIPCheckMode.SHAPE)
     )
     scoreboard.data_out_export.write(VIPUserPacket(1, [7, 8]))
     assert scoreboard._failure is None
@@ -184,7 +184,7 @@ def test_exact_and_shape_ancillary_comparisons_have_explicit_contracts():
 
     scoreboard = _scoreboard()
     scoreboard.add_expectation(
-        PacketExpectation(VIPAncillaryPacket([1, 2]), check=CheckMode.SHAPE)
+        PacketExpectation(VIPAncillaryPacket([1, 2]), check=VIPCheckMode.SHAPE)
     )
     scoreboard.data_out_export.write(VIPAncillaryPacket([7, 8]))
     assert scoreboard._failure is None

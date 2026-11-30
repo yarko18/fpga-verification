@@ -217,8 +217,8 @@ For output-only IPs, omit `source_fmt` and add a dedicated analysis export for
 the physical source transaction. A `FrameSource` publishes `FrameTransaction`
 before driving the conduit, ensuring expectations exist before output traffic.
 
-Every observed output must consume the next expectation. `CheckMode.EXACT`
-compares the whole decoded packet/frame. `CheckMode.SHAPE` still checks packet
+Every observed output must consume the next expectation. `VIPCheckMode.EXACT`
+compares the whole decoded packet/frame. `VIPCheckMode.SHAPE` still checks packet
 type and observable geometry: control width/height/interlacing or video/user
 payload length. Dropping a packet creates no expectation, so any corresponding
 output is an error. Passthrough user packets require exact expectations;

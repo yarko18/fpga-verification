@@ -6,22 +6,22 @@
 from .agent import VIPAgent, VIPDriver, VIPItem, VIPMonitor, VIPSequence
 from .scoreboard import (
     BaseVIPScoreboard,
-    CheckMode,
     PacketExpectation,
-    VIPVideoPolicy,
+    VIPCheckMode,
+    VIPInputPacketPolicy,
     VIPResult,
     VIPUserPolicy,
 )
 
 __all__ = [
     "BaseVIPScoreboard",
-    "CheckMode",
     "PacketExpectation",
     "VIPAgent",
+    "VIPCheckMode",
     "VIPDriver",
+    "VIPInputPacketPolicy",
     "VIPItem",
     "VIPMonitor",
-    "VIPVideoPolicy",
     "VIPResult",
     "VIPSequence",
     "VIPUserPolicy",

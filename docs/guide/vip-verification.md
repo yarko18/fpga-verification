@@ -193,7 +193,7 @@ produce. If an input packet should produce no output, it adds nothing.
 ## Packet expectations and check modes
 
 `PacketExpectation` contains an expected VIP packet and its comparison
-contract. `CheckMode` selects how much content is checked.
+contract. `VIPCheckMode` selects how much content is checked.
 
 | Check mode | Control packet | User packet | Video packet |
 | --- | --- | --- | --- |

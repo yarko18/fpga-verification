@@ -33,7 +33,7 @@ from fpga_verification.sim.analysis.pyuvm import AnalysisImp
 from fpga_verification.video import FrameSize, compare_frames
 
 
-class CheckMode(str, Enum):
+class VIPCheckMode(str, Enum):
     """How an expected packet is verified."""
 
     EXACT = "exact"
@@ -47,7 +47,7 @@ class VIPUserPolicy(str, Enum):
     PASSTHROUGH = "passthrough"
 
 
-class VIPVideoPolicy(str, Enum):
+class VIPInputPacketPolicy(str, Enum):
     """How one input VIP packet maps to the output stream."""
 
     EXACT = "exact"
@@ -59,19 +59,19 @@ class VIPVideoPolicy(str, Enum):
 class VIPResult:
     """Standard behaviour-model result for one input VIP packet."""
 
-    policy: VIPVideoPolicy
+    policy: VIPInputPacketPolicy
     expected: object = None
     reason: str = ""
     tolerance: int = 0
 
     def __post_init__(self):
-        object.__setattr__(self, "policy", VIPVideoPolicy(self.policy))
+        object.__setattr__(self, "policy", VIPInputPacketPolicy(self.policy))
         object.__setattr__(self, "tolerance", int(self.tolerance))
         if self.tolerance < 0:
             raise ValueError("VIPResult.tolerance must be >= 0")
-        if self.policy is VIPVideoPolicy.EXACT and self.expected is None:
+        if self.policy is VIPInputPacketPolicy.EXACT and self.expected is None:
             raise ValueError("EXACT result requires an expected value")
-        if self.policy is VIPVideoPolicy.DROP:
+        if self.policy is VIPInputPacketPolicy.DROP:
             if self.expected is not None:
                 raise ValueError("DROP result cannot have an expected value")
             if self.tolerance:
@@ -80,7 +80,7 @@ class VIPResult:
     @classmethod
     def exact(cls, expected, *, tolerance=0, reason=""):
         return cls(
-            VIPVideoPolicy.EXACT,
+            VIPInputPacketPolicy.EXACT,
             expected=expected,
             reason=reason,
             tolerance=tolerance,
@@ -89,14 +89,14 @@ class VIPResult:
     @classmethod
     def shape(cls, expected=None, *, reason=""):
         return cls(
-            VIPVideoPolicy.SHAPE,
+            VIPInputPacketPolicy.SHAPE,
             expected=expected,
             reason=reason,
         )
 
     @classmethod
     def drop(cls, *, reason=""):
-        return cls(VIPVideoPolicy.DROP, reason=reason)
+        return cls(VIPInputPacketPolicy.DROP, reason=reason)
 
 
 @dataclass(frozen=True)
@@ -104,14 +104,14 @@ class PacketExpectation:
     """One expected output packet and its explicit comparison contract."""
 
     packet: VIPPacket
-    check: CheckMode = CheckMode.EXACT
+    check: VIPCheckMode = VIPCheckMode.EXACT
     reason: str = ""
     tolerance: int = 0
 
     def __post_init__(self):
         if not isinstance(self.packet, VIPPacket):
             raise TypeError("PacketExpectation.packet must be a VIPPacket")
-        object.__setattr__(self, "check", CheckMode(self.check))
+        object.__setattr__(self, "check", VIPCheckMode(self.check))
         if int(self.tolerance) < 0:
             raise ValueError("PacketExpectation.tolerance must be >= 0")
 
@@ -194,12 +194,12 @@ class BaseVIPScoreboard(uvm_scoreboard):
         """Queue one behavior-model prediction as an ordered expectation."""
         if not isinstance(result, VIPResult):
             raise TypeError("behavior-model predictions must be VIPResult objects")
-        if result.policy is VIPVideoPolicy.DROP:
+        if result.policy is VIPInputPacketPolicy.DROP:
             return
         self.add_expectation(
             PacketExpectation(
                 expected,
-                check=CheckMode(result.policy.value),
+                check=VIPCheckMode(result.policy.value),
                 reason=result.reason,
                 tolerance=result.tolerance,
             )
@@ -288,7 +288,7 @@ class BaseVIPScoreboard(uvm_scoreboard):
 
     def _compare_packet(self, packet, expectation):
         packet_ref = expectation.packet
-        if expectation.check is CheckMode.SHAPE:
+        if expectation.check is VIPCheckMode.SHAPE:
             self._compare_shape(packet, packet_ref)
             return
 
