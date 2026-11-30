@@ -19,7 +19,7 @@ from fpga_verification.altera.video.uvm import (
     BaseVIPScoreboard,
     CheckMode,
     PacketExpectation,
-    VIPPolicy,
+    VIPVideoPolicy,
     VIPResult,
 )
 from fpga_verification.altera.video.uvm import scoreboard as scoreboard_module
@@ -77,24 +77,24 @@ def test_standard_vip_results_cover_exact_shape_and_drop():
     expected = object()
 
     exact = VIPResult.exact(expected, tolerance=2, reason="model")
-    assert exact.policy is VIPPolicy.EXACT
+    assert exact.policy is VIPVideoPolicy.EXACT
     assert exact.expected is expected
     assert exact.tolerance == 2
 
     shape = VIPResult.shape(reason="undefined warm-up data")
-    assert shape.policy is VIPPolicy.SHAPE
+    assert shape.policy is VIPVideoPolicy.SHAPE
     assert shape.expected is None
 
     drop = VIPResult.drop(reason="accumulating")
-    assert drop.policy is VIPPolicy.DROP
+    assert drop.policy is VIPVideoPolicy.DROP
     assert drop.expected is None
 
 
 def test_standard_vip_result_rejects_invalid_contracts():
     with pytest.raises(ValueError, match="requires an expected value"):
-        VIPResult(VIPPolicy.EXACT)
+        VIPResult(VIPVideoPolicy.EXACT)
     with pytest.raises(ValueError, match="cannot have an expected value"):
-        VIPResult(VIPPolicy.DROP, expected=object())
+        VIPResult(VIPVideoPolicy.DROP, expected=object())
     with pytest.raises(ValueError, match="must be >= 0"):
         VIPResult.exact(object(), tolerance=-1)
 

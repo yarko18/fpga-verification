@@ -47,7 +47,7 @@ class VIPUserPolicy(str, Enum):
     PASSTHROUGH = "passthrough"
 
 
-class VIPPolicy(str, Enum):
+class VIPVideoPolicy(str, Enum):
     """How one input VIP packet maps to the output stream."""
 
     EXACT = "exact"
@@ -59,19 +59,19 @@ class VIPPolicy(str, Enum):
 class VIPResult:
     """Standard behaviour-model result for one input VIP packet."""
 
-    policy: VIPPolicy
+    policy: VIPVideoPolicy
     expected: object = None
     reason: str = ""
     tolerance: int = 0
 
     def __post_init__(self):
-        object.__setattr__(self, "policy", VIPPolicy(self.policy))
+        object.__setattr__(self, "policy", VIPVideoPolicy(self.policy))
         object.__setattr__(self, "tolerance", int(self.tolerance))
         if self.tolerance < 0:
             raise ValueError("VIPResult.tolerance must be >= 0")
-        if self.policy is VIPPolicy.EXACT and self.expected is None:
+        if self.policy is VIPVideoPolicy.EXACT and self.expected is None:
             raise ValueError("EXACT result requires an expected value")
-        if self.policy is VIPPolicy.DROP:
+        if self.policy is VIPVideoPolicy.DROP:
             if self.expected is not None:
                 raise ValueError("DROP result cannot have an expected value")
             if self.tolerance:
@@ -80,7 +80,7 @@ class VIPResult:
     @classmethod
     def exact(cls, expected, *, tolerance=0, reason=""):
         return cls(
-            VIPPolicy.EXACT,
+            VIPVideoPolicy.EXACT,
             expected=expected,
             reason=reason,
             tolerance=tolerance,
@@ -89,14 +89,14 @@ class VIPResult:
     @classmethod
     def shape(cls, expected=None, *, reason=""):
         return cls(
-            VIPPolicy.SHAPE,
+            VIPVideoPolicy.SHAPE,
             expected=expected,
             reason=reason,
         )
 
     @classmethod
     def drop(cls, *, reason=""):
-        return cls(VIPPolicy.DROP, reason=reason)
+        return cls(VIPVideoPolicy.DROP, reason=reason)
 
 
 @dataclass(frozen=True)
@@ -194,7 +194,7 @@ class BaseVIPScoreboard(uvm_scoreboard):
         """Queue one behavior-model prediction as an ordered expectation."""
         if not isinstance(result, VIPResult):
             raise TypeError("behavior-model predictions must be VIPResult objects")
-        if result.policy is VIPPolicy.DROP:
+        if result.policy is VIPVideoPolicy.DROP:
             return
         self.add_expectation(
             PacketExpectation(

@@ -8,7 +8,7 @@ from .scoreboard import (
     BaseVIPScoreboard,
     CheckMode,
     PacketExpectation,
-    VIPPolicy,
+    VIPVideoPolicy,
     VIPResult,
     VIPUserPolicy,
 )
@@ -21,7 +21,7 @@ __all__ = [
     "VIPDriver",
     "VIPItem",
     "VIPMonitor",
-    "VIPPolicy",
+    "VIPVideoPolicy",
     "VIPResult",
     "VIPSequence",
     "VIPUserPolicy",
