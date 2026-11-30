@@ -7,6 +7,13 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 ## unreleased
 
+- Renamed `VideoPacketResult` to `VIPResult`, `VideoPacketPolicy` to
+  `VIPPolicy` and `UserPacketPolicy` to `VIPUserPolicy`: the result object
+  now serves every VIP packet kind, not just VIDEO.
+- Removed the `BaseVIPScoreboard.user_packet_policy` attribute; USER packet
+  policy decisions belong to the behavior model.
+- Added `BaseVIPScoreboard._add_prediction()` to queue one `VIPResult` as an
+  ordered `PacketExpectation`.
 - Standardized VIP modeling guidance around CONTROL/USER/VIDEO packet methods,
   explicit packet predictions, and scoreboard dispatch without IP calculations.
 

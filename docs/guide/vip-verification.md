@@ -208,84 +208,79 @@ control, user, or shape-only checks.
 produce a packet with the correct type and size. It is an active check, not a
 skipped comparison.
 
-## Behavior-model packet interface
+## Behavior-model prediction interface
 
-VIP IP models use `process_control_packet()`, `process_user_packet()` and
-`process_video_packet()`. The custom scoreboard calls these methods directly
-from `process_input_packet()`; separate per-packet scoreboard wrappers are not
-needed. See [Modelling DUT behavior](modeling.md) for ownership of state,
-geometry and functional calculations.
+VIP IP models predict every packet kind explicitly through
+`process_control_packet()`, `process_user_packet()` and
+`process_video_packet()`. There is no behavior-model base class: even a
+trivial passthrough prediction is written out. The methods are named after
+the packet kind and take the decoded value of that packet, not the packet
+object:
 
-## User packet policy
+| Method | Input value | Prediction |
+| --- | --- | --- |
+| `process_control_packet()` | input `FrameSize` | output `FrameSize` |
+| `process_user_packet()` | input payload symbols | output payload symbols |
+| `process_video_packet()` | decoded frame or payload symbols | output frame or payload symbols |
 
-`process_user_packet()` returns an expected `VIPUserPacket`, or `None` when the
-input packet is discarded. Returning the input packet expresses passthrough;
-returning a newly constructed packet expresses a payload transformation.
-The behavior model makes this decision from the IP configuration and state.
+Every method returns one `VIPResult`. The custom scoreboard decodes the
+observed packet, calls the model, encodes the predicted value back into an
+output packet and queues the expectation through
+`BaseVIPScoreboard._add_prediction()`. Codec work stays in the scoreboard; the
+model owns IP state and calculations. Register writes, memory updates,
+completion events and `reset()` remain separate explicit model methods. See
+[Modelling DUT behavior](modeling.md) for ownership of state, geometry and
+functional calculations.
 
-`BaseVIPScoreboard` does not apply its `UserPacketPolicy` attribute automatically.
-The packet-model interface does not use that attribute to make IP decisions.
+## Prediction policies
 
-## Video packet policy
-
-`process_video_packet()` returns one `VideoPacketResult` for each input VIDEO
-packet. For packet-based models, the result has the following contract:
+`VIPResult` selects how one prediction is checked:
 
 | Policy | Model result | Custom scoreboard action |
 | --- | --- | --- |
-| `EXACT` | expected `VIPVideoPacket`; optional tolerance | add an exact expectation |
-| `SHAPE` | `VIPVideoPacket` with the expected output payload length | add a shape expectation |
-| `DROP` | no expected packet and zero tolerance | add no expectation |
+| `EXACT` | expected value; optional tolerance | add an exact expectation |
+| `SHAPE` | expected value with the observable output geometry | add a shape expectation |
+| `DROP` | no expected value and zero tolerance | add no expectation |
 
-The generic `VideoPacketResult` container accepts arbitrary expected values,
-and permits omitted SHAPE data. The shared VIP IP convention is stricter:
-EXACT and SHAPE always contain an explicit expected `VIPVideoPacket`, so the
-scoreboard never has to infer IP-specific output geometry or payload length.
-
-`VideoPacketResult` is the boundary between the behavior model and the custom
-scoreboard. `BaseVIPScoreboard` consumes `PacketExpectation`, not model results.
-The dispatch is the same for frame-processing and symbol-conversion IPs:
+EXACT and SHAPE always contain an explicit expected value, so the scoreboard
+never infers IP-specific output geometry or payload length. `VIPResult` is the
+boundary between the behavior model and the custom scoreboard:
+`BaseVIPScoreboard` consumes `PacketExpectation`, not model results. The
+dispatch is the same for frame-processing and symbol-conversion IPs:
 
 ```python
 def process_input_packet(self, packet):
-    check = CheckMode.EXACT
-    reason = ""
-    tolerance = 0
-
     if isinstance(packet, VIPControlPacket):
-        expected = self.behavior_model.process_control_packet(packet)
-    elif isinstance(packet, VIPUserPacket):
-        expected = self.behavior_model.process_user_packet(packet)
-        if expected is None:
-            return
-    elif isinstance(packet, VIPVideoPacket):
-        result = self.behavior_model.process_video_packet(packet)
-        if not isinstance(result, VideoPacketResult):
-            raise TypeError("process_video_packet() must return VideoPacketResult")
-        if result.policy is VideoPacketPolicy.DROP:
-            return
-        if not isinstance(result.expected, VIPVideoPacket):
-            raise TypeError("VIDEO prediction must contain a VIPVideoPacket")
-        expected = result.expected
-        check = CheckMode(result.policy.value)
-        reason = result.reason
-        tolerance = result.tolerance
-    else:
-        raise AssertionError(f"Unsupported input packet type: {packet.packet_type}")
-
-    self.add_expectation(
-        PacketExpectation(
-            expected,
-            check=check,
-            reason=reason,
-            tolerance=tolerance,
+        result = self.behavior_model.process_control_packet(
+            FrameSize(packet.width, packet.height)
         )
-    )
+        expected = self.vip_output_codec.control_packet(
+            result.expected, interlacing=packet.interlacing
+        )
+    elif isinstance(packet, VIPUserPacket):
+        result = self.behavior_model.process_user_packet(packet.payload)
+        expected = VIPUserPacket(packet.user_type, result.expected)
+    elif isinstance(packet, VIPVideoPacket):
+        result = self.behavior_model.process_video_packet(
+            self.vip_input_codec.video_packet_to_frame(
+                packet, self.behavior_model.last_input_size,
+            )
+        )
+        expected = self.vip_output_codec.frame_to_video_packet(
+            result.expected, self.behavior_model.last_input_size,
+        )
+    else:
+        raise AssertionError(
+            f"Unsupported input packet type: {packet.packet_type}"
+        )
+    self._add_prediction(expected, result)
 ```
 
-`process_control_packet()` records input geometry in the model and returns the
-expected output CONTROL packet, including its geometry and interlacing. The
-scoreboard queues that prediction directly.
+`process_control_packet()` records the input geometry in the model and
+predicts the output geometry; the scoreboard rebuilds the CONTROL packet with
+the input interlacing. A model that discards user packets returns
+`VIPResult.drop()`; a passthrough model returns the input value through
+`VIPResult.exact()`.
 
 ## Connect monitors to the scoreboard
 

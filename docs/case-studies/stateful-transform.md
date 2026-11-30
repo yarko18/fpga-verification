@@ -27,7 +27,7 @@ The behavior model owns:
 - the last resolved values;
 - reset defaults.
 
-For every input frame it returns an explicit `VideoPacketResult`.
+For every input frame it returns an explicit `VIPResult`.
 
 ## Warm-up is still a contract
 
@@ -36,9 +36,9 @@ its data is not yet defined. Represent that with a shape expectation:
 
 ```python
 if len(self.history) < self.history_depth:
-    result = VideoPacketResult.shape(reason="history warm-up")
+    result = VIPResult.shape(reason="history warm-up")
 else:
-    result = VideoPacketResult.exact(expected, tolerance=allowed_error)
+    result = VIPResult.exact(expected, tolerance=allowed_error)
 ```
 
 `SHAPE` verifies packet type and output length; it is not a skipped comparison.

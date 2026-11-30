@@ -126,28 +126,50 @@ the wire.
 
 `BaseVIPScoreboard` is a protocol-level ordered engine. Component register
 decoding, functional transforms, temporal state, and input-to-output mapping
-belong in a custom scoreboard and an optional behavior model. There is no
-generic predictor API in v1.0.0. See the public
+belong in a behavior model with an explicit per-packet-kind prediction
+interface. See the public
 [modeling guide](https://yarko18.github.io/fpga-verification/guide/modeling/)
 for the responsibility boundaries.
 
+There is no behavior-model base class. Every model implements the three
+prediction methods explicitly, even when a prediction is a trivial
+passthrough. The methods are named after the packet kind and take the decoded
+value of that packet; every one returns a `VIPResult`:
+
+```python
+class MyIPBehaviorModel:
+    def process_control_packet(self, input_size):
+        self.last_input_size = input_size
+        return VIPResult.exact(input_size)  # passthrough, still explicit
+
+    def process_user_packet(self, payload):
+        return VIPResult.drop(reason="IP discards user packets")
+
+    def process_video_packet(self, frame):
+        expected = self.functional_model.process_frame(frame)
+        return VIPResult.exact(expected, tolerance=1)
+
+    def process_register_write(self, address, data):
+        ...
+
+    def reset(self):
+        self.last_input_size = None
+```
+
+The custom scoreboard decodes observed packets, calls the model, encodes the
+predicted value and queues the expectation through `_add_prediction()`:
+
 ```python
 from fpga_verification.altera.video import (
+    FrameSize,
     VIPControlPacket,
     VIPUserPacket,
     VIPVideoPacket,
 )
-from fpga_verification.altera.video.uvm import (
-    BaseVIPScoreboard,
-    CheckMode,
-    PacketExpectation,
-    UserPacketPolicy,
-)
+from fpga_verification.altera.video.uvm import BaseVIPScoreboard
 
 
 class MyIPScoreboard(BaseVIPScoreboard):
-    user_packet_policy = UserPacketPolicy.DROP
-
     def __init__(self, name, parent, source_fmt, sink_fmt, model, **kwargs):
         super().__init__(
             name, parent, source_fmt, sink_fmt, quiet_cycles=2, **kwargs
@@ -156,25 +178,27 @@ class MyIPScoreboard(BaseVIPScoreboard):
 
     def process_input_packet(self, packet):
         if isinstance(packet, VIPControlPacket):
-            return self.process_control_packet(packet)
-        if isinstance(packet, VIPUserPacket):
-            if self.user_packet_policy is UserPacketPolicy.PASSTHROUGH:
-                self.add_expectation(PacketExpectation(packet))
-            return
-        if isinstance(packet, VIPVideoPacket):
-            return self.process_video_packet(packet)
-        raise TypeError(f"Unsupported packet: {type(packet)!r}")
-
-    def process_video_packet(self, packet):
-        frame = self.decode_input_frame(packet)
-        result = self.model.process_video_frame(frame)
-        expected = self.encode_output_frame(result.expected)
-        self.add_expectation(PacketExpectation(
-            expected,
-            check=CheckMode(result.policy.value),
-            tolerance=result.tolerance,
-            reason=result.reason,
-        ))
+            result = self.model.process_control_packet(
+                FrameSize(packet.width, packet.height)
+            )
+            expected = self.vip_output_codec.control_packet(
+                result.expected, interlacing=packet.interlacing
+            )
+        elif isinstance(packet, VIPUserPacket):
+            result = self.model.process_user_packet(packet.payload)
+            expected = VIPUserPacket(packet.user_type, result.expected)
+        elif isinstance(packet, VIPVideoPacket):
+            result = self.model.process_video_packet(
+                self.vip_input_codec.video_packet_to_frame(
+                    packet, self.model.last_input_size
+                )
+            )
+            expected = self.vip_output_codec.frame_to_video_packet(
+                result.expected, self.model.last_input_size
+            )
+        else:
+            raise TypeError(f"Unsupported packet: {type(packet)!r}")
+        self._add_prediction(expected, result)
 
     def process_control_transaction(self, transaction):
         if transaction.kind == "write":
