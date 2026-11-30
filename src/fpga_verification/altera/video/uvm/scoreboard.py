@@ -40,15 +40,15 @@ class CheckMode(str, Enum):
     SHAPE = "shape"
 
 
-class UserPacketPolicy(str, Enum):
-    """Default input-user-packet policy for custom VIP scoreboards."""
+class VIPUserPolicy(str, Enum):
+    """USER-packet prediction policy for VIP behavior models."""
 
     DROP = "drop"
     PASSTHROUGH = "passthrough"
 
 
-class VideoPacketPolicy(str, Enum):
-    """How one input video packet maps to the output stream."""
+class VIPPolicy(str, Enum):
+    """How one input VIP packet maps to the output stream."""
 
     EXACT = "exact"
     SHAPE = "shape"
@@ -56,31 +56,31 @@ class VideoPacketPolicy(str, Enum):
 
 
 @dataclass(frozen=True)
-class VideoPacketResult:
-    """Standard behaviour-model result for one input video packet."""
+class VIPResult:
+    """Standard behaviour-model result for one input VIP packet."""
 
-    policy: VideoPacketPolicy
+    policy: VIPPolicy
     expected: object = None
     reason: str = ""
     tolerance: int = 0
 
     def __post_init__(self):
-        object.__setattr__(self, "policy", VideoPacketPolicy(self.policy))
+        object.__setattr__(self, "policy", VIPPolicy(self.policy))
         object.__setattr__(self, "tolerance", int(self.tolerance))
         if self.tolerance < 0:
-            raise ValueError("VideoPacketResult.tolerance must be >= 0")
-        if self.policy is VideoPacketPolicy.EXACT and self.expected is None:
-            raise ValueError("EXACT video result requires an expected value")
-        if self.policy is VideoPacketPolicy.DROP:
+            raise ValueError("VIPResult.tolerance must be >= 0")
+        if self.policy is VIPPolicy.EXACT and self.expected is None:
+            raise ValueError("EXACT result requires an expected value")
+        if self.policy is VIPPolicy.DROP:
             if self.expected is not None:
-                raise ValueError("DROP video result cannot have an expected value")
+                raise ValueError("DROP result cannot have an expected value")
             if self.tolerance:
-                raise ValueError("DROP video result cannot have a tolerance")
+                raise ValueError("DROP result cannot have a tolerance")
 
     @classmethod
     def exact(cls, expected, *, tolerance=0, reason=""):
         return cls(
-            VideoPacketPolicy.EXACT,
+            VIPPolicy.EXACT,
             expected=expected,
             reason=reason,
             tolerance=tolerance,
@@ -89,14 +89,14 @@ class VideoPacketResult:
     @classmethod
     def shape(cls, expected=None, *, reason=""):
         return cls(
-            VideoPacketPolicy.SHAPE,
+            VIPPolicy.SHAPE,
             expected=expected,
             reason=reason,
         )
 
     @classmethod
     def drop(cls, *, reason=""):
-        return cls(VideoPacketPolicy.DROP, reason=reason)
+        return cls(VIPPolicy.DROP, reason=reason)
 
 
 @dataclass(frozen=True)
@@ -120,12 +120,13 @@ class BaseVIPScoreboard(uvm_scoreboard):
     """Ordered protocol-level comparison engine for one VIP output stream.
 
     Subclasses implement IP semantics through ``process_input_packet()``,
-    ``process_control_transaction()`` and ``on_reset()``.  They create all
-    expectations explicitly with :meth:`add_expectation`; this base class only
-    enforces packet order and the selected protocol-level comparison mode.
+    ``process_control_transaction()`` and ``on_reset()``.  They dispatch to the
+    behavior model's explicit ``process_control_packet()`` /
+    ``process_user_packet()`` / ``process_video_packet()`` prediction methods
+    and queue the returned :class:`VIPResult` predictions through
+    :meth:`_add_prediction`; this base class only enforces packet order and the
+    selected protocol-level comparison mode.
     """
-
-    user_packet_policy = UserPacketPolicy.DROP
 
     def __init__(
         self,
@@ -188,6 +189,21 @@ class BaseVIPScoreboard(uvm_scoreboard):
             return
         self.expected_queue.append(expectation)
         self._queue_changed.set()
+
+    def _add_prediction(self, expected, result):
+        """Queue one behavior-model prediction as an ordered expectation."""
+        if not isinstance(result, VIPResult):
+            raise TypeError("behavior-model predictions must be VIPResult objects")
+        if result.policy is VIPPolicy.DROP:
+            return
+        self.add_expectation(
+            PacketExpectation(
+                expected,
+                check=CheckMode(result.policy.value),
+                reason=result.reason,
+                tolerance=result.tolerance,
+            )
+        )
 
     def process_input_packet(self, packet: VIPPacket):
         """Map an observed input packet to zero or more output expectations."""

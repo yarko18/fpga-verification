@@ -19,9 +19,8 @@ from fpga_verification.altera.video.uvm import (
     BaseVIPScoreboard,
     CheckMode,
     PacketExpectation,
-    UserPacketPolicy,
-    VideoPacketPolicy,
-    VideoPacketResult,
+    VIPPolicy,
+    VIPResult,
 )
 from fpga_verification.altera.video.uvm import scoreboard as scoreboard_module
 
@@ -47,34 +46,57 @@ def test_sink_format_is_required():
         BaseVIPScoreboard("no_sink_scoreboard", None, source_fmt=VideoFormat(8))
 
 
-def test_default_user_packet_policy_is_drop():
-    assert _scoreboard().user_packet_policy is UserPacketPolicy.DROP
+def test_add_prediction_queues_exact_shape_and_drop_results():
+    scoreboard = _scoreboard()
+
+    scoreboard._add_prediction(
+        VIPControlPacket(4, 2), VIPResult.exact(VIPControlPacket(4, 2))
+    )
+    scoreboard._add_prediction(
+        VIPUserPacket(1, [9]),
+        VIPResult.shape(VIPUserPacket(1, [1, 2]), reason="warm-up"),
+    )
+    scoreboard._add_prediction(object(), VIPResult.drop(reason="disabled"))
+
+    assert len(scoreboard.expected_queue) == 2
+    exact, shape = scoreboard.expected_queue
+    assert exact.check is CheckMode.EXACT
+    assert shape.check is CheckMode.SHAPE
+    assert shape.reason == "warm-up"
+    assert not scoreboard._failure
 
 
-def test_standard_video_packet_results_cover_exact_shape_and_drop():
+def test_add_prediction_rejects_non_vip_result_objects():
+    scoreboard = _scoreboard()
+
+    with pytest.raises(TypeError, match="VIPResult"):
+        scoreboard._add_prediction(VIPControlPacket(4, 2), VIPControlPacket(4, 2))
+
+
+def test_standard_vip_results_cover_exact_shape_and_drop():
     expected = object()
 
-    exact = VideoPacketResult.exact(expected, tolerance=2, reason="model")
-    assert exact.policy is VideoPacketPolicy.EXACT
+    exact = VIPResult.exact(expected, tolerance=2, reason="model")
+    assert exact.policy is VIPPolicy.EXACT
     assert exact.expected is expected
     assert exact.tolerance == 2
 
-    shape = VideoPacketResult.shape(reason="undefined warm-up data")
-    assert shape.policy is VideoPacketPolicy.SHAPE
+    shape = VIPResult.shape(reason="undefined warm-up data")
+    assert shape.policy is VIPPolicy.SHAPE
     assert shape.expected is None
 
-    drop = VideoPacketResult.drop(reason="accumulating")
-    assert drop.policy is VideoPacketPolicy.DROP
+    drop = VIPResult.drop(reason="accumulating")
+    assert drop.policy is VIPPolicy.DROP
     assert drop.expected is None
 
 
-def test_standard_video_packet_result_rejects_invalid_contracts():
+def test_standard_vip_result_rejects_invalid_contracts():
     with pytest.raises(ValueError, match="requires an expected value"):
-        VideoPacketResult(VideoPacketPolicy.EXACT)
+        VIPResult(VIPPolicy.EXACT)
     with pytest.raises(ValueError, match="cannot have an expected value"):
-        VideoPacketResult(VideoPacketPolicy.DROP, expected=object())
+        VIPResult(VIPPolicy.DROP, expected=object())
     with pytest.raises(ValueError, match="must be >= 0"):
-        VideoPacketResult.exact(object(), tolerance=-1)
+        VIPResult.exact(object(), tolerance=-1)
 
 
 def test_exact_control_comparison_rejects_wrong_geometry():
