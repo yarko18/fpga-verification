@@ -13,6 +13,9 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
   carries its VIP domain prefix.
 - Removed the unused `UserPacketPolicy` enum: USER packet handling is an
   IP-specific behavior-model decision expressed through `VIPResult`.
+- Documented the functional-model boundary: core operations named after the
+  operation, an optional `fpga_verification.formats` import for shared numeric
+  classes, and geometry/USER metadata owned by the behavior model.
 - Removed the `BaseVIPScoreboard.user_packet_policy` attribute; USER packet
   policy decisions belong to the behavior model.
 - Added `BaseVIPScoreboard._add_prediction()` to queue one `VIPResult` as an

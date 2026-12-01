@@ -18,7 +18,21 @@ independently. Do not create wrapper classes merely to satisfy a diagram.
 
 A functional model accepts arrays, integers or small dataclasses and returns new
 values. It has no clocks, resets, register timing, packet order or analysis
-ports.
+ports. It is a standalone core implementation: import it in a notebook, hand it
+to someone who knows the algorithm but not the verification architecture, and
+test it with plain Python.
+
+Methods are named after core operations (`resize()`,
+`process_video_frame()`, `process_offset_update()`), never after packet kinds.
+The only optional `fpga_verification` import is `fpga_verification.formats`,
+so every model works with the same numeric classes (for example `QFormat`)
+and shares their rounding and overflow semantics. `FrameSize`, `VideoFormat`,
+VIP packets, codecs, `cocotb` and `pyuvm` do not appear in a functional model.
+The behavior model owns register copies and geometry: it derives the output
+geometry from its configuration itself, and if a USER payload feeds the core
+math it remembers the last one and passes it with the frame. Symbol and
+protocol adapters are a separate category: their models may accept local
+layout objects, and this core rule does not apply to them.
 
 ```python
 class TransformFunctionalModel:
