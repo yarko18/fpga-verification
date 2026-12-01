@@ -16,6 +16,8 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 - Documented the functional-model boundary: core operations named after the
   operation, an optional `fpga_verification.formats` import for shared numeric
   classes, and geometry/USER metadata owned by the behavior model.
+- Documented the behavior-model construction contract: every model takes
+  `(cfg, layout)` — transported parameters and the resolved view.
 - Removed the `BaseVIPScoreboard.user_packet_policy` attribute; USER packet
   policy decisions belong to the behavior model.
 - Added `BaseVIPScoreboard._add_prediction()` to queue one `VIPResult` as an

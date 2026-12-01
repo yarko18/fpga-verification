@@ -68,6 +68,13 @@ latest input CONTROL geometry, accepted register writes, operating mode,
 frame history and reset state. The functional model stays independent of
 packets and UVM.
 
+Every behavior model takes `(cfg, layout)`: `cfg` is the test configuration
+holding the values transported to the DUT, `layout` the resolved view derived
+from it. A model reads transported parameters through `cfg` and derived
+formats and geometry through `layout`; a shared base class formalizes this
+construction contract while every prediction method stays written out
+per component.
+
 For example, a frame-processing model handles VIDEO as follows:
 
 ```python
