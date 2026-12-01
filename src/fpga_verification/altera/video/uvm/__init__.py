@@ -10,7 +10,6 @@ from .scoreboard import (
     VIPCheckMode,
     VIPInputPacketPolicy,
     VIPResult,
-    VIPUserPolicy,
 )
 
 __all__ = [
@@ -24,5 +23,4 @@ __all__ = [
     "VIPMonitor",
     "VIPResult",
     "VIPSequence",
-    "VIPUserPolicy",
 ]

@@ -99,10 +99,11 @@ For every predicted packet, use:
 - `VIPResult.drop(reason=...)` when no packet should be produced.
 
 EXACT and SHAPE carry an explicit expected value. In a SHAPE prediction the
-payload values are irrelevant, but its length must match the expected output.
-For PACK/UNPACK conversions this is the converted length, not necessarily the
-input length. The scoreboard must not substitute the input packet for an
-omitted prediction.
+payload values are irrelevant, but the carrier must be encodable in the
+output format and its length must match the expected output: a frame-based
+model can use a zero frame of the expected geometry. For PACK/UNPACK
+conversions the length is the converted one, not necessarily the input length.
+The scoreboard must not substitute the input packet for an omitted prediction.
 
 Warm-up periods, disabled modes and malformed-input recovery are behavior-model
 decisions. They do not require IP-specific branches in the scoreboard.

@@ -40,13 +40,6 @@ class VIPCheckMode(str, Enum):
     SHAPE = "shape"
 
 
-class VIPUserPolicy(str, Enum):
-    """USER-packet prediction policy for VIP behavior models."""
-
-    DROP = "drop"
-    PASSTHROUGH = "passthrough"
-
-
 class VIPInputPacketPolicy(str, Enum):
     """How one input VIP packet maps to the output stream."""
 
