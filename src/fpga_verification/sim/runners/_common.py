@@ -10,6 +10,11 @@ from fnmatch import translate
 from pathlib import Path
 
 from ..._version import __version__
+from .._random_seed import (
+    apply_random_seed,
+    read_results_random_seed,
+    report_random_seed,
+)
 from ..config import ComponentConfig, _print_selected_parameter_preset
 
 DEFAULT_SIMULATOR = "verilator"
@@ -96,6 +101,7 @@ class RunArguments:
     test_patterns: tuple[str, ...]
     param_preset: str | None
     jobs: int
+    seed: int | None = None
 
 
 class _RunnerArgumentParser(argparse.ArgumentParser):
@@ -219,6 +225,13 @@ def _parse_run_args(argv=None) -> RunArguments:
         metavar="N|max",
         help="run up to N matrix configurations concurrently (default: 1)",
     )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        metavar="SEED",
+        help="fix the cocotb random seed for this run and every matrix worker",
+    )
     arguments = sys.argv[1:] if argv is None else list(argv)
     args = parser.parse_args(arguments)
     if args.plan and not args.matrix:
@@ -235,6 +248,7 @@ def _parse_run_args(argv=None) -> RunArguments:
         test_patterns=tuple(args.test_patterns),
         param_preset=args.param_preset,
         jobs=1 if args.jobs is None else args.jobs,
+        seed=args.seed,
     )
 
 

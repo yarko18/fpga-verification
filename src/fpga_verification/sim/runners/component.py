@@ -23,6 +23,7 @@ from ._common import (
     RunArguments,
     _parse_run_args,
     _test_filter_from_patterns,
+    apply_random_seed,
     prepare_test_run,
     resolve_parameter_config,
     resolve_test_config,
@@ -118,6 +119,7 @@ def run_component_test(
     """
     project_root = Path(project_root)
     run_args = _parse_run_args(argv)
+    apply_random_seed(run_args.seed, quiet=run_args.plan)
     config = resolve_parameter_config(
         config,
         parameter_presets,

@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ._matrix_planning import MatrixJob, MatrixPlan, MatrixStatus
+from ._random_seed import read_results_random_seed
 
 
 class ProgressReporter:
@@ -62,7 +63,12 @@ def _result_summary(plan: MatrixPlan) -> dict[str, _TestTotals]:
     return dict(totals)
 
 
-def print_summary(plan: MatrixPlan, elapsed: float) -> None:
+def print_summary(
+    plan: MatrixPlan,
+    elapsed: float,
+    *,
+    project_root: Path | None = None,
+) -> None:
     """Print aggregated test results and details for failed configurations."""
     totals = _result_summary(plan)
     names = [test.fullname for test in plan.tests]
@@ -113,6 +119,15 @@ def print_summary(plan: MatrixPlan, elapsed: float) -> None:
                 print(f"    {name}={value}")
             if job.log_path:
                 print(f"    log: {job.log_path}")
+            if project_root is not None and job.log_path:
+                results_xml = (
+                    Path(project_root)
+                    / Path(job.log_path).parent
+                    / "results.xml"
+                )
+                seed = read_results_random_seed(results_xml)
+                if seed is not None:
+                    print(f"    random seed: {seed} (rerun with: --seed {seed})")
 
 
 def write_results(project_root: Path, plan: MatrixPlan) -> Path:

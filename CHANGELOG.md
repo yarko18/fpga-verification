@@ -7,6 +7,10 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 ## unreleased
 
+- Added `--seed SEED` to the simulation runners: it fixes
+  `COCOTB_RANDOM_SEED` for the run and every matrix worker, announces the
+  seed before the run, reports auto-generated seeds from `results.xml` with
+  a rerun hint, and failed matrix configurations list the seed of their run.
 - Renamed `VideoPacketResult` to `VIPResult`, `VideoPacketPolicy` to
   `VIPInputPacketPolicy` and `CheckMode` to `VIPCheckMode`: the result object
   now serves every VIP packet kind, not just VIDEO, and the check contract

@@ -19,7 +19,9 @@ from ._common import (
     DEFAULT_SIMULATOR,
     _parse_run_args,
     _test_filter_from_patterns,
+    apply_random_seed,
     prepare_test_run,
+    report_random_seed,
     resolve_parameter_config,
     resolve_path,
     resolve_test_config,
@@ -238,6 +240,7 @@ def _rtl_test_cocotb(
         extra_env=extra_env,
         test_filter=test_filter,
     )
+    report_random_seed(results_xml)
     _check_results(results_xml)
     finalize_functional_coverage(extra_env)
 
@@ -298,6 +301,7 @@ def run_rtl_test(
     """Run RTL with optional prepared Intel simulation libraries."""
     project_root = Path(project_root)
     run_args = _parse_run_args(argv)
+    apply_random_seed(run_args.seed, quiet=run_args.plan)
     config = resolve_parameter_config(
         config,
         parameter_presets,

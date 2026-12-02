@@ -209,6 +209,73 @@ class SimulationRunnerDefaultTests(unittest.TestCase):
             )
         self.assertEqual(_common._parse_run_args(["--matrix"]).jobs, 1)
 
+    def test_seed_is_parsed_and_defaults_to_none(self):
+        self.assertIsNone(_common._parse_run_args([]).seed)
+        self.assertEqual(_common._parse_run_args(["--seed", "42"]).seed, 42)
+        self.assertEqual(
+            _common._parse_run_args(["--matrix", "--seed", "7"]).seed,
+            7,
+        )
+
+    def test_apply_random_seed_exports_and_announces_the_seed(self):
+        output = StringIO()
+
+        try:
+            with (
+                redirect_stdout(output),
+                patch.dict(os.environ, {}, clear=False),
+            ):
+                os.environ.pop("COCOTB_RANDOM_SEED", None)
+                _common.apply_random_seed(7)
+                self.assertEqual(os.environ["COCOTB_RANDOM_SEED"], "7")
+                self.assertEqual(output.getvalue(), "Random seed: 7\n")
+
+                _common.apply_random_seed(None)
+                self.assertEqual(os.environ["COCOTB_RANDOM_SEED"], "7")
+
+                quiet = StringIO()
+                with redirect_stdout(quiet):
+                    _common.apply_random_seed(9, quiet=True)
+                self.assertEqual(os.environ["COCOTB_RANDOM_SEED"], "9")
+                self.assertEqual(quiet.getvalue(), "")
+        finally:
+            os.environ.pop("COCOTB_RANDOM_SEED", None)
+
+    def test_report_random_seed_prints_hint_for_auto_generated_seeds(self):
+        with TemporaryDirectory() as tmp:
+            results = Path(tmp) / "results.xml"
+            results.write_text(
+                '<?xml version="1.0"?>\n'
+                "<testsuites>\n"
+                '  <testsuite name="all">\n'
+                '    <property name="random_seed" value="1796220867" />\n'
+                "  </testsuite>\n"
+                "</testsuites>\n",
+                encoding="utf-8",
+            )
+
+            auto = StringIO()
+            try:
+                with (
+                    redirect_stdout(auto),
+                    patch.dict(os.environ, {}, clear=False),
+                ):
+                    os.environ.pop("COCOTB_RANDOM_SEED", None)
+                    _common.report_random_seed(results)
+                    self.assertEqual(
+                        auto.getvalue(),
+                        "Random seed: 1796220867 "
+                        "(rerun with: --seed 1796220867)\n",
+                    )
+
+                    fixed = StringIO()
+                    with redirect_stdout(fixed):
+                        os.environ["COCOTB_RANDOM_SEED"] = "1796220867"
+                        _common.report_random_seed(results)
+                    self.assertEqual(fixed.getvalue(), "")
+            finally:
+                os.environ.pop("COCOTB_RANDOM_SEED", None)
+
     def test_rtl_runner_defaults_to_verilator(self):
         runner = Mock()
         runner.test.return_value = Path("results.xml")

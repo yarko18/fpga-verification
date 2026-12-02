@@ -77,6 +77,39 @@ def test_summary_reports_test_totals_and_failed_configuration(capsys):
     assert "width=8" in output
 
 
+def test_summary_reports_the_random_seed_of_a_failed_configuration(
+    tmp_path, capsys
+):
+    plan = _failed_plan()
+    failure_dir = tmp_path / "logs" / "matrix_failures" / "12345678"
+    failure_dir.mkdir(parents=True)
+    (failure_dir / "results.xml").write_text(
+        '<?xml version="1.0"?>\n'
+        "<testsuites>\n"
+        '  <testsuite name="all">\n'
+        '    <property name="random_seed" value="1796220867" />\n'
+        "  </testsuite>\n"
+        "</testsuites>\n",
+        encoding="utf-8",
+    )
+
+    print_summary(plan, elapsed=1.25, project_root=tmp_path)
+
+    output = capsys.readouterr().out
+    assert (
+        "    random seed: 1796220867 (rerun with: --seed 1796220867)" in output
+    )
+
+
+def test_summary_without_project_root_keeps_the_old_failure_output(capsys):
+    plan = _failed_plan()
+
+    print_summary(plan, elapsed=1.25)
+
+    output = capsys.readouterr().out
+    assert "random seed" not in output
+
+
 def test_progress_reports_completed_configs_and_runs(capsys):
     plan = _failed_plan()
     job = plan.jobs[0]

@@ -395,7 +395,7 @@ def run_matrix(
     interrupted = _run_jobs(plan, context, jobs=jobs)
     elapsed = time.monotonic() - start
     results_path = write_results(project_root, plan)
-    print_summary(plan, elapsed)
+    print_summary(plan, elapsed, project_root=project_root)
     print(f"Matrix results: {results_path}", flush=True)
 
     failed = any(
