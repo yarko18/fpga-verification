@@ -13,6 +13,7 @@ def main():
     run_rtl_test(
         project_root=PROJECT_ROOT,
         sources=("../src",),
+        python_paths=(".",),
         hdl_toplevel="adder",
         test_module="test",
     )

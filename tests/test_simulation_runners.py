@@ -385,6 +385,26 @@ class SimulationRunnerDefaultTests(unittest.TestCase):
             {"ENABLED": 1, "BYPASS": 0, "WIDTH": 32},
         )
 
+    def test_rtl_layout_parameters_are_required(self):
+        common = {
+            "project_root": ".",
+            "hdl_toplevel": "dut",
+            "test_module": "test_dut",
+        }
+
+        for missing in ("sources", "python_paths"):
+            with self.assertRaisesRegex(
+                TypeError,
+                f"missing 1 required keyword-only argument: '{missing}'",
+            ):
+                arguments = {
+                    **common,
+                    "sources": ("src",),
+                    "python_paths": (".",),
+                }
+                del arguments[missing]
+                rtl.run_rtl_test(**arguments)
+
     def test_component_layout_parameters_are_required(self):
         common = {
             "project_root": ".",

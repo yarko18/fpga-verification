@@ -84,7 +84,7 @@ def discover_sources(project_root, sources):
 def prepare_sources(
     project_root,
     *,
-    sources=("src",),
+    sources,
     includes=(),
     defines=None,
 ):
@@ -282,15 +282,15 @@ def run_rtl_test(
     project_root,
     hdl_toplevel,
     test_module,
+    sources,
+    python_paths,
     config=None,
     parameter_presets=None,
     parameters=None,
     extra_env=None,
-    sources=("src",),
     intel_libraries=(),
     quartus_sim_lib=None,
     apply_simulation_fixes=True,
-    python_paths=(".",),
     debug=None,
     argv=None,
     clean_build=True,
@@ -298,7 +298,12 @@ def run_rtl_test(
     artifacts_root=None,
     **kwargs,
 ):
-    """Run RTL with optional prepared Intel simulation libraries."""
+    """Run RTL with optional prepared Intel simulation libraries.
+
+    ``sources`` and ``python_paths`` are required: they describe the
+    caller's repository layout, and this runner has no layout assumptions
+    of its own.
+    """
     project_root = Path(project_root)
     run_args = _parse_run_args(argv)
     apply_random_seed(run_args.seed, quiet=run_args.plan)

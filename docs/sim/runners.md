@@ -71,6 +71,7 @@ def run_plain_rtl():
         hdl_toplevel="stream_component",
         test_module="stream.test_pyuvm",
         sources=("../../src/common", "../../src/stream_component.sv"),
+        python_paths=("..",),
         parameters={"DATA_WIDTH": 32},
     )
 ```
@@ -100,6 +101,7 @@ run_rtl_test(
         "../../rtl/packet_processing",
         "../../rtl/packet_types_pkg.sv",
     ),
+    python_paths=("..",),
     hdl_toplevel="packet_processing",
     test_module="simulation.test",
 )
@@ -118,6 +120,7 @@ from fpga_verification.sim.runners import run_rtl_test
 run_rtl_test(
     project_root=PROJECT_ROOT,
     sources=("../src",),
+    python_paths=("..",),
     hdl_toplevel="stream_fifo",
     test_module="simulation.test",
     parameter_presets=PARAMETER_PRESETS,
