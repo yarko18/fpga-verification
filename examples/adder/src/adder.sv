@@ -1,25 +1,22 @@
 // Copyright 2026 Yaroslav Mariukha
 // SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
-module adder #(
-    parameter integer DATA_WIDTH = 8
-) (
-    input  wire                  clk,
-    input  wire                  reset_n,
+// 8-bit adder with overflow detection
+module adder (
+    input  wire       clk,
+    input  wire       reset_n,
 
-    input  wire [DATA_WIDTH-1:0] a,
-    input  wire [DATA_WIDTH-1:0] b,
-    output reg  [DATA_WIDTH-1:0] sum,
-    output reg                   overflow
+    input  wire [7:0] a,
+    input  wire [7:0] b,
+    output reg  [7:0] sum,
+    output reg        overflow
 );
 
-    wire [DATA_WIDTH-1:0] next_sum;
-    wire                  next_overflow;
+    wire [7:0]  next_sum;
+    wire        next_overflow;
 
     assign next_sum = a + b;
-    assign next_overflow =
-        (a[DATA_WIDTH-1] == b[DATA_WIDTH-1])
-        && (a[DATA_WIDTH-1] != next_sum[DATA_WIDTH-1]);
+    assign next_overflow = (a[7] == b[7]) && (a[7] != next_sum[7]);
 
     always @(posedge clk or negedge reset_n) begin
         if (!reset_n) begin
