@@ -1,6 +1,8 @@
 # Copyright 2026 Yaroslav Mariukha
 # SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
+"""Stream FIFO test HDL parameters and named presets."""
+
 from dataclasses import dataclass
 
 from fpga_verification.sim import ComponentConfig, hdl_parameter
@@ -8,6 +10,8 @@ from fpga_verification.sim import ComponentConfig, hdl_parameter
 
 @dataclass(frozen=True)
 class TestConfig(ComponentConfig):
+    """HDL parameters validated for every preset."""
+
     fifo_depth: int = hdl_parameter(16, name="FIFO_DEPTH")
     fifo_width: int = hdl_parameter(16, name="FIFO_WIDTH")
 
