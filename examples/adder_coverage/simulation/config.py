@@ -1,6 +1,8 @@
 # Copyright 2026 Yaroslav Mariukha
 # SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
+"""Adder coverage test HDL parameters and named presets."""
+
 from dataclasses import dataclass
 
 from fpga_verification.sim import ComponentConfig, hdl_parameter
@@ -8,7 +10,7 @@ from fpga_verification.sim import ComponentConfig, hdl_parameter
 
 @dataclass(frozen=True)
 class TestConfig(ComponentConfig):
-    """RTL, random-test and functional-coverage parameters."""
+    """HDL parameters and domains used by matrix tests."""
 
     data_width: int = hdl_parameter(
         8,
