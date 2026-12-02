@@ -38,7 +38,12 @@ class EndianitySwapIPTest(uvm_test):
         super().build_phase()
         self.cfg = load_test_config(TestConfig)
         self.env = TestEnv("env", self, cocotb.top, self.cfg)
-        self.gen = ImageGenerator(self.env.layout.input_format, rng=1)
+        # cocotb seeds this from COCOTB_RANDOM_SEED: fix or replay a run
+        # with the runner's --seed option.
+        self.gen = ImageGenerator(
+            self.env.layout.input_format,
+            rng=cocotb.RANDOM_SEED,
+        )
 
     async def body(self):
         raise NotImplementedError

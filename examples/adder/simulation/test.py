@@ -132,7 +132,9 @@ async def test_random(dut):
         width = len(dut.a)
         mask = (1 << width) - 1
         sign_bit = 1 << (width - 1)
-        rng = Random(0xADDE)
+        # cocotb seeds this from COCOTB_RANDOM_SEED: fix or replay a run
+        # with the runner's --seed option.
+        rng = Random(cocotb.RANDOM_SEED)
         cases = [
             (0x00, 0x00),
             (0x12, 0x34),
