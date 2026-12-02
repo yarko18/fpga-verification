@@ -7,13 +7,120 @@ import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, FallingEdge, ReadOnly, RisingEdge
 
+@cocotb.test()
+async def test_portA(dut):
+    """Test port A"""
+    dut.reset_n.value = 0
+    
+    clock_task = cocotb.start_soon(
+        Clock(dut.clk, 10, unit="ns").start(start_high=False)
+    )
+    await ClockCycles(dut.clk, 2)
+
+    dut.reset_n.value = 1
+    dut.a.value = 10
+    dut.b.value = 0
+
+    await ClockCycles(dut.clk, 2)
+    assert int(dut.sum.value) == 10
+    assert int(dut.overflow.value) == 0
+    
+    clock_task.cancel()
 
 @cocotb.test()
-async def test_adder(dut):
-    """Drive the DUT ports directly and check registered addition."""
+async def test_portB(dut):
+    """Test port B"""
     dut.reset_n.value = 0
+    
+    clock_task = cocotb.start_soon(
+        Clock(dut.clk, 10, unit="ns").start(start_high=False)
+    )
+    await ClockCycles(dut.clk, 2)
+
+    dut.reset_n.value = 1
     dut.a.value = 0
-    dut.b.value = 0
+    dut.b.value = 11
+
+    await ClockCycles(dut.clk, 2)
+    assert int(dut.sum.value) == 11
+    assert int(dut.overflow.value) == 0
+    
+    clock_task.cancel()
+
+@cocotb.test()
+async def test_portsAB(dut):
+    """Test A and B ports"""
+    dut.reset_n.value = 0
+    
+    clock_task = cocotb.start_soon(
+        Clock(dut.clk, 10, unit="ns").start(start_high=False)
+    )
+    await ClockCycles(dut.clk, 2)
+
+    dut.reset_n.value = 1
+    dut.a.value = 10
+    dut.b.value = 11
+
+    await ClockCycles(dut.clk, 2)
+    assert int(dut.sum.value) == 10+11
+    assert int(dut.overflow.value) == 0
+    
+    clock_task.cancel()
+
+
+@cocotb.test()
+async def test_overflow(dut):
+    """Test sum overflow"""
+    dut.reset_n.value = 0
+    
+    clock_task = cocotb.start_soon(
+        Clock(dut.clk, 10, unit="ns").start(start_high=False)
+    )
+    await ClockCycles(dut.clk, 2)
+
+    dut.reset_n.value = 1
+    # max value is 2^8-1 = 127
+    dut.a.value = 125
+    dut.b.value = 3
+    # 125 + 3 = 128 --> overflow for signed
+
+    await ClockCycles(dut.clk, 2)
+    assert int(dut.sum.value) == 128
+    assert int(dut.overflow.value) == 1
+    
+    clock_task.cancel()
+    
+@cocotb.test()
+async def test_reset(dut):
+    """Test output values during reset"""
+    dut.reset_n.value = 0
+    
+    clock_task = cocotb.start_soon(
+        Clock(dut.clk, 10, unit="ns").start(start_high=False)
+    )
+    await ClockCycles(dut.clk, 2)
+
+    dut.reset_n.value = 1
+    dut.a.value = 20
+    dut.b.value = 30
+
+    await ClockCycles(dut.clk, 2)
+    assert int(dut.sum.value) == 20+30
+    assert int(dut.overflow.value) == 0
+    
+    dut.reset_n.value = 0
+    await ClockCycles(dut.clk, 2)
+    assert int(dut.sum.value) == 0
+    assert int(dut.overflow.value) == 0
+    
+    clock_task.cancel()
+
+
+@cocotb.test()
+async def test_random(dut):
+    """Drive the DUT ports randomly and check registered addition."""
+    dut.reset_n.value = 0
+
     clock_task = cocotb.start_soon(
         Clock(dut.clk, 10, unit="ns").start(start_high=False)
     )
@@ -51,6 +158,12 @@ async def test_adder(dut):
                 ((a ^ b) & sign_bit) == 0
                 and ((a ^ expected_sum) & sign_bit) != 0
             )
+            
+            sum = int(dut.sum.value)
+            overflow = bool(int(dut.overflow.value))
+            
+            print(f"{a} + {b} = {sum}, overflow:{overflow}")
+            
             assert int(dut.sum.value) == expected_sum
             assert int(dut.overflow.value) == expected_overflow
     finally:

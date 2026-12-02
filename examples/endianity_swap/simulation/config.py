@@ -1,6 +1,8 @@
 # Copyright 2026 Yaroslav Mariukha
 # SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
+"""Endianity swap test HDL parameters, matrix domains and named presets."""
+
 from dataclasses import dataclass
 
 from fpga_verification.sim import ComponentConfig, hdl_parameter
@@ -8,7 +10,7 @@ from fpga_verification.sim import ComponentConfig, hdl_parameter
 
 @dataclass(frozen=True)
 class TestConfig(ComponentConfig):
-    """Independent parameters shared by the RTL and reference model."""
+    """HDL parameters and domains used by matrix tests."""
 
     bits_per_symbol: int = hdl_parameter(
         8,

@@ -14,7 +14,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 def main():
     run_rtl_test(
         project_root=PROJECT_ROOT,
-        sources=("../rtl",),
+        sources=("../src",),
         hdl_toplevel="endianity_swap",
         test_module="simulation.test",
         parameter_presets=PARAMETER_PRESETS,

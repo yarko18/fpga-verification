@@ -15,7 +15,6 @@ def main():
         sources=("../src",),
         hdl_toplevel="adder",
         test_module="test",
-        parameters={"DATA_WIDTH": 8},
     )
 
 
