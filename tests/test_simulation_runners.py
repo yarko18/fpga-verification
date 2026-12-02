@@ -385,6 +385,28 @@ class SimulationRunnerDefaultTests(unittest.TestCase):
             {"ENABLED": 1, "BYPASS": 0, "WIDTH": 32},
         )
 
+    def test_component_layout_parameters_are_required(self):
+        common = {
+            "project_root": ".",
+            "component_file": "component.tcl",
+            "hdl_toplevel": "dut",
+            "test_module": "test_dut",
+        }
+
+        for missing in ("sources", "project_directory", "python_paths"):
+            with self.assertRaisesRegex(
+                TypeError,
+                f"missing 1 required keyword-only argument: '{missing}'",
+            ):
+                arguments = {
+                    **common,
+                    "sources": ("src",),
+                    "project_directory": "generated",
+                    "python_paths": (".",),
+                }
+                del arguments[missing]
+                component.run_component_test(**arguments)
+
     def test_altera_component_wrapper_defaults_to_verilator(self):
         with (
             patch.dict(os.environ, {}, clear=True),
@@ -401,6 +423,7 @@ class SimulationRunnerDefaultTests(unittest.TestCase):
                 hdl_toplevel="dut",
                 test_module="test_dut",
                 sources=(),
+                project_directory=Path('generated'),
                 python_paths=(),
                 argv=(),
                 build_args=["-Wno-PARAMNODEFAULT"],
@@ -530,6 +553,7 @@ class SimulationRunnerDefaultTests(unittest.TestCase):
                 test_module="test_dut",
                 config=self._Config(width=80, name="matrix"),
                 sources=(),
+                project_directory=Path('generated'),
                 python_paths=(),
                 argv=(),
             )
@@ -553,6 +577,7 @@ class SimulationRunnerDefaultTests(unittest.TestCase):
                 hdl_toplevel="dut",
                 test_module="test_dut",
                 sources=(),
+                project_directory=Path('generated'),
                 python_paths=(),
                 argv=["--test", "Video*"],
             )
@@ -578,6 +603,7 @@ class SimulationRunnerDefaultTests(unittest.TestCase):
                 config=self._Config(width=80),
                 derived_parameters=lambda cfg: {"DOUBLE_WIDTH": cfg.width * 2},
                 sources=(),
+                project_directory=Path('generated'),
                 python_paths=(),
                 argv=(),
             )
@@ -601,6 +627,7 @@ class SimulationRunnerDefaultTests(unittest.TestCase):
                 test_module="test_dut",
                 config=self._Config(),
                 sources=(),
+                project_directory=Path('generated'),
                 python_paths=(),
                 argv=["--matrix", "--plan", "--test", "Video*"],
             )
@@ -660,6 +687,7 @@ class SimulationRunnerDefaultTests(unittest.TestCase):
                 config=self._Config(width=80),
                 component_parameters={"WIDTH": 64},
                 sources=(),
+                project_directory=Path('generated'),
                 python_paths=(),
                 argv=(),
             )
@@ -680,6 +708,7 @@ class SimulationRunnerDefaultTests(unittest.TestCase):
                 hdl_toplevel="dut",
                 test_module="test_dut",
                 sources=(),
+                project_directory=Path('generated'),
                 python_paths=(),
                 argv=["-g"],
             )

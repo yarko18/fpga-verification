@@ -7,6 +7,10 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 ## unreleased
 
+- Removed the vendor-specific default paths from `run_component_test`:
+  `sources`, `project_directory` and `python_paths` are now required, so the
+  runner carries no repository-layout assumptions and every caller states its
+  own paths explicitly.
 - Added `--seed SEED` to the simulation runners: it fixes
   `COCOTB_RANDOM_SEED` for the run and every matrix worker, announces the
   seed before the run, reports auto-generated seeds from `results.xml` with

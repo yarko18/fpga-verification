@@ -94,13 +94,13 @@ def run_component_test(
     component_file,
     hdl_toplevel,
     test_module,
+    sources,
+    project_directory,
+    python_paths,
     config=None,
     parameter_presets=None,
     component_parameters=None,
     derived_parameters=None,
-    sources=("../../src", "../../../common"),
-    project_directory="../../..",
-    python_paths=("..", "../../../common"),
     debug=None,
     argv=None,
     generate_only=False,
@@ -111,6 +111,10 @@ def run_component_test(
     **kwargs,
 ):
     """Run a generated Altera component through the common RTL backend.
+
+    ``sources``, ``project_directory`` and ``python_paths`` are required:
+    they describe the caller's repository layout, and this runner has no
+    layout assumptions of its own.
 
     ``derived_parameters`` may be a mapping or a callable receiving the final
     resolved ``config``. Use it for lower-level HDL parameters calculated from
