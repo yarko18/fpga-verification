@@ -13,6 +13,9 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
   own paths explicitly.
 - Removed the default paths from `run_rtl_test` as well: `sources` and
   `python_paths` are now required keyword-only arguments.
+- Documented what the runner path arguments consume: `sources` feeds the
+  simulator and the IP catalogue, `python_paths` the Python imports,
+  `project_directory` the generator workspace.
 - Added `--seed SEED` to the simulation runners: it fixes
   `COCOTB_RANDOM_SEED` for the run and every matrix worker, announces the
   seed before the run, reports auto-generated seeds from `results.xml` with

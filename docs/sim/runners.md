@@ -48,6 +48,32 @@ The current API uses `sources` in both RTL and Intel component runners and
 `load_runtime_config()` names are not compatibility aliases; update callers
 when moving to this version.
 
+## What the path arguments are for
+
+The runners take no default repository paths: `sources`, `python_paths` and
+`project_directory` are required and describe the caller's layout. Each of
+them feeds a different consumer, so one physical directory can appear in
+two arguments with two different roles.
+
+| Argument | Consumed by | Describes | Stage |
+| --- | --- | --- | --- |
+| `sources` | simulator, `ip-generate` | what to compile: `.v`/`.sv` files and directories; directories are scanned recursively and dependency-ordered | build; in the component flow also the `ip-make-ipx` catalogue and matching generated HDL back to the original files |
+| `python_paths` | Python imports | where the test code lives: prepended to the planning process `sys.path` and to the simulator's `PYTHONPATH`, so `TEST_MODULES` and their packages resolve | matrix planning and simulation start |
+| `project_directory` | Quartus `ip-generate` | where the generated component project lands; passed as `--project-directory`; defaults to `PROJECT_ROOT` inside the backend | component generation only |
+
+A generated-component run touches all three consumers:
+
+```text
+sources ──────────┐
+                   ├─> ip-make-ipx ─> ip-generate ─> [project_directory]
+sources ──────────┴───────────────────────────────┬─> Verilator/Questa compile
+python_paths ─────────────────────────────────────┴─> cocotb imports TEST_MODULES
+```
+
+For example, the same `common` tree can appear in `sources` (its HDL is
+compiled) and in `python_paths` (its Python is imported) - two roles for one
+directory.
+
 ## Plain RTL
 
 `run_rtl_test()` accepts `.v`/`.sv` files and directories together in
