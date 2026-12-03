@@ -4,6 +4,8 @@
 # SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 set -euo pipefail
+export NO_MKDOCS_2_WARNING=1
+export DISABLE_MKDOCS_2_WARNING=true
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 project_dir="$(cd -- "${script_dir}/.." && pwd)"
