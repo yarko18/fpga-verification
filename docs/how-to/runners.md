@@ -57,9 +57,9 @@ two arguments with two different roles.
 
 | Argument | Consumed by | Describes | Stage |
 | --- | --- | --- | --- |
-| `sources` | simulator, `ip-generate` | what to compile: `.v`/`.sv` files and directories; directories are scanned recursively and dependency-ordered | build; in the component flow also the `ip-make-ipx` catalogue and matching generated HDL back to the original files |
+| `sources` | simulator, `ip-generate` | RTL: `.v`/`.sv` files and recursively scanned directories; component flow: source-tree directories | build; in the component flow also the `ip-make-ipx` catalogue and matching generated HDL back to the original files |
 | `python_paths` | Python imports | where the test code lives: prepended to the planning process `sys.path` and to the simulator's `PYTHONPATH`, so `TEST_MODULES` and their packages resolve | matrix planning and simulation start |
-| `project_directory` | Quartus `ip-generate` | where the generated component project lands; passed as `--project-directory`; defaults to `PROJECT_ROOT` inside the backend | component generation only |
+| `project_directory` | Quartus `ip-generate` | project context for generation; passed as `--project-directory`; required by the public component runner | component generation only |
 
 A generated-component run touches all three consumers:
 
@@ -303,6 +303,10 @@ illegal `TestConfig` combinations are removed before a simulator starts.
 
 ## A human-readable `run_test.py`
 
+The following template assumes a `simulation/stream/` Python package, a
+local `config.py`, and a component description in `src/`. Adjust those names
+to your own project.
+
 A command-line runner should be readable without opening the environment. It
 may contain documented simulator workarounds; it must not calculate expected
 results or construct agents.
@@ -319,6 +323,9 @@ if __name__ == "__main__":
     run_component_test(
         project_root=Path(__file__).resolve().parent,
         component_file="../../src/component_hw.tcl",
+        sources=("../../src",),
+        project_directory=".",
+        python_paths=("..",),
         hdl_toplevel="component",
         test_module="stream.test_pyuvm",
         parameter_presets=PARAMETER_PRESETS,

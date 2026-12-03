@@ -13,8 +13,9 @@ frames or individual beats. Both classes are provided by the installed
 
 ![](./media/schema.drawio::Page-1)
 
-A transfer is accepted on a rising clock edge when both `valid` and `ready`
-are high. The source owns `valid`, `data` and packet sidebands; the sink owns
+With `ready_latency=0`, a transfer is accepted on a rising clock edge when
+both `valid` and `ready` are high. With `ready_latency=1`, acceptance uses
+readiness from the preceding cycle. The source owns `valid`, `data` and packet sidebands; the sink owns
 `ready`. While `valid` is high and `ready` is low, the source keeps the current
 beat stable. In packet mode, accepted beats from `startofpacket` through
 `endofpacket` form one frame.

@@ -1,43 +1,47 @@
 # Navigation
 
-- [Home](index.md)
-- Getting started
-    - [Installation](getting-started/install.md)
-    - [Run your first simulation](getting-started/quickstart.md)
-- Tutorial
-    - [Build a full VIP testbench](tutorial/index.md)
-- Concepts
-    - [The big picture](concepts/big-picture.md)
+- [About this book](index.md)
+- Part 1 — Your first passing test
+    - [What verification does](concepts/big-picture.md)
+    - [Install the tools](getting-started/install.md)
+    - [Run and understand a simulation](getting-started/quickstart.md)
+- Part 2 — Build a testbench
+    - [A complete worked example](tutorial/index.md)
+    - [Choose useful tests](concepts/test-design.md)
+    - [Find and reproduce failures](how-to/debugging.md)
+- Part 3 — Organize a growing project
     - [Testbench architecture](concepts/architecture.md)
-    - [Modelling DUT behaviour](concepts/modeling.md)
-    - [Ordered VIP verification](concepts/vip-verification.md)
-    - [Configuration and the parameter matrix](concepts/config-and-matrix.md)
+    - [Reference models and state](concepts/modeling.md)
+    - [Observe and check transactions](concepts/checking.md)
+    - [An introduction to pyuvm](concepts/pyuvm.md)
+    - [Files, configuration, and lifecycle](concepts/testbench-style.md)
+- Part 4 — Explore more behavior
+    - [Configuration and parameter matrices](concepts/config-and-matrix.md)
     - [Functional coverage](concepts/coverage.md)
-    - [Stream performance](concepts/performance.md)
-    - [Project style](concepts/testbench-style.md)
-    - [Video implementation map](concepts/video-map.md)
-    - [Hardware-in-the-loop](concepts/hil.md)
-- How-to guides
+    - [Latency and throughput](concepts/performance.md)
+- Part 5 — Connect to real interfaces
     - [Simulation runners](how-to/runners.md)
-    - [Avalon-MM and DMA](how-to/control-and-memory.md)
-    - [Altera Avalon-ST Video](how-to/altera-video.md)
-    - [Video frames](how-to/video-frames.md)
     - [Numeric formats](how-to/numeric-formats.md)
-- Examples
-    - [The example ladder](examples/index.md)
-- Case studies
-    - [Stateless stream converter](case-studies/stateless-converter.md)
-    - [Stateful frame transform](case-studies/stateful-transform.md)
-    - [Memory-backed component](case-studies/memory-backed-component.md)
-- API
+    - [Video frames and payloads](how-to/video-frames.md)
+    - [Avalon-ST Video encoding](how-to/altera-video.md)
+    - [Ordered VIP verification](concepts/vip-verification.md)
+    - [Registers, memory, and DMA](how-to/control-and-memory.md)
+    - [Hardware-in-the-loop](concepts/hil.md)
+- Part 6 — Apply the design patterns
+    - [Stateless stream conversion](case-studies/stateless-converter.md)
+    - [Stateful frame processing](case-studies/stateful-transform.md)
+    - [Memory-backed processing](case-studies/memory-backed-component.md)
+    - [Repository example guide](examples/index.md)
+- Reference
+    - [Glossary](reference/glossary.md)
+    - [API guide](api/index.md)
     - [Formats and video](api/formats-video.md)
     - [Protocols](api/protocols.md)
-    - [Simulation](api/simulation.md)
-    - BFMs and runners
-        - [Overview](api/index.md)
-        - [Avalon-ST BFM](api/bfms/avalon-st.md)
-        - [Avalon-MM BFM](api/bfms/avalon-mm.md)
-        - [DMA BFM](api/bfms/dma.md)
-        - [Runners](api/runners.md)
-    - [Hardware-in-the-loop](api/hil.md)
-- [Changelog](changelog.md)
+    - [Simulation and coverage](api/simulation.md)
+    - [Avalon-ST BFM](api/bfms/avalon-st.md)
+    - [Avalon-MM BFM](api/bfms/avalon-mm.md)
+    - [DMA BFM](api/bfms/dma.md)
+    - [Runners](api/runners.md)
+    - [Hardware-in-the-loop API](api/hil.md)
+    - [Video source map](concepts/video-map.md)
+    - [Release history](changelog.md)

@@ -3,21 +3,68 @@ Copyright 2026 Yaroslav Mariukha
 SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 -->
 
-### The documentation is currently under development and does not reflect the project's current status!
-### It will be updated in upcoming versions.
+# Working on the book
 
-Use [mkdoc.sh](./mkdoc.sh) to build and validate the documentation with MkDocs.
+The published documentation is organized as a learning path: first simulation,
+a worked testbench, architecture, broader verification, interface integrations,
+and generic case studies. API pages provide lookup material after the concepts.
+
+Edit [navigation.md](navigation.md) to change the reading order. Keep the first
+chapters usable without prior SystemVerilog UVM knowledge. Introduce jargon
+through the responsibility it names, then link to the glossary.
+
+## Build and preview
+
+From the repository root:
 
 ```bash
-# After cloning the repository
 ./docs/mkdoc.sh setup
-
-# During documentation development
 ./docs/mkdoc.sh serve
-
-# Before committing
 ./docs/mkdoc.sh build
 ```
 
-GitHub Actions builds the documentation in strict mode and deploys changes from
-`main` to GitHub Pages.
+The build uses MkDocs strict mode. Set `FPGA_DOCS_PYTHON` to choose another
+supported interpreter, for example:
+
+```bash
+FPGA_DOCS_PYTHON=python3 ./docs/mkdoc.sh build
+```
+
+CI builds the documentation and publishes main-branch changes through GitHub
+Pages. A strict build checks rendering and links; it does not execute Python
+examples or prove their behavior.
+
+## Keep examples reviewable
+
+- Label complete tutorial files with their filenames.
+- State the assumed surrounding objects for fragments.
+- Use source snippets for unchanged repository code so copies do not drift.
+- Validate standalone arithmetic examples with ordinary Python.
+- Extract and run the worked tutorial when changing its code.
+- Keep external component project names and dependencies out of the book.
+
+The documentation describes library interfaces and generic contracts. It does
+not document protocols belonging only to another project's verification tree.
+
+## Add Draw.io figures
+
+The prose includes hidden `DIAGRAM:` comments with stable figure IDs and
+short briefs. [diagram-plan.md](diagram-plan.md) collects the locations and
+what each figure should teach. These authoring files are excluded from the site.
+
+Create the illustration yourself in Draw.io, save the source under an adjacent
+`media/` directory, and replace the corresponding comment with a reference:
+
+```markdown
+![Expected results queue up in input order.](media/checking.drawio::Expectation queue)
+```
+
+The hook accepts a Draw.io page name or a one-based selector such as `Page-1`.
+It exports the selected page to SVG during the build. Referenced diagrams
+require `drawio` on PATH and, on headless Linux, `xvfb-run`.
+
+Keep the table or explanatory prose useful without the figure. Use captions
+and meaningful alternative text. Label arrows with the value or event they
+carry; distinguish configuration, stimulus, observation, and prediction.
+
+Existing Draw.io sources are retained for you to reuse or revise.

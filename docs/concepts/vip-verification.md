@@ -3,7 +3,12 @@ Copyright 2026 Yaroslav Mariukha
 SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 -->
 
-# VIP verification
+# Ordered VIP verification
+
+Read [transaction checking](checking.md), [the pyuvm introduction](pyuvm.md),
+and [video packet encoding](../how-to/altera-video.md) first. Here VIP refers
+to the supported Avalon-ST Video packet protocol. The examples describe
+generic component behavior and need no external component repository.
 
 The behavior model predicts what the DUT should do. VIP verification turns
 that prediction into an ordered contract for the output stream.
@@ -40,6 +45,9 @@ An active agent (`UVM_ACTIVE`, the default) can send a `VIPSequence` through
 (`UVM_PASSIVE`) only reconstructs and publishes traffic already driven by the
 DUT or another testbench component. It creates no source driver or sequencer
 and never drives `ready`.
+
+This construction fragment assumes `parent` is an environment, `dut` is its
+HDL handle, and `layout` provides the two interface formats.
 
 ```python
 from pyuvm import uvm_active_passive_enum
@@ -96,6 +104,9 @@ sequence = VIPSequence.from_packets(packets, name="input_frame")
 await sequence.start(active_agent.sequencer)
 ```
 
+The sequence snippet belongs inside a coroutine and assumes the codec,
+frame, and size have already been created.
+
 Keep control, user and video packets as separate sequence items. Packet
 boundaries then remain visible to the driver, source monitor and scoreboard.
 A passive agent has no sequencer; attempting to use one is a testbench
@@ -128,7 +139,8 @@ def connect_phase(self):
 
 `fpga_verification.sim.analysis.pyuvm.AnalysisImp` adapts
 `uvm_analysis_port.write(item)` to a Python callback. `BaseVIPScoreboard`
-creates three instances:
+provides an output export and a control export, plus an input export
+when `source_fmt` is supplied:
 
 ```text
 source_analysis_port.write(packet)
@@ -152,7 +164,7 @@ control_agent.analysis_port.write(transaction)
 The underscored callbacks are library wrappers: they ignore traffic while reset
 is active, capture exceptions as sticky scoreboard failures, and then invoke
 the corresponding public hook. The `*` hooks are implemented by the custom
-scoreboard for the concrete IP.
+scoreboard for the concrete design.
 
 ### Timing randomisation, logging and cleanup
 
@@ -190,97 +202,236 @@ three hooks:
 The subclass calls `add_expectation()` for every packet that the DUT should
 produce. If an input packet should produce no output, it adds nothing.
 
-## Packet expectations and check modes
+## Prediction policy versus comparison mode
 
-`PacketExpectation` contains an expected VIP packet and its comparison
-contract. `VIPCheckMode` selects how much content is checked.
+These enums describe two different stages of verification. Their shared
+`EXACT` and `SHAPE` names express the same strength of checking, but the
+objects carrying them have different jobs.
 
-| Check mode | Control packet | User packet | Video packet |
-| --- | --- | --- | --- |
-| `EXACT` | geometry and interlaced/progressive state | user type and full payload | decoded frame content |
-| `SHAPE` | same checks as `EXACT` | user type and payload length | payload length |
-
-The expected and observed packet types must also be identical. For an exact
-video check, `tolerance` sets the allowed sample difference. It does not change
-control, user, or shape-only checks.
-
-`SHAPE` is useful when output data is not defined but the DUT must still
-produce a packet with the correct type and size. It is an active check, not a
-skipped comparison.
-
-## Behavior-model prediction interface
-
-VIP IP models predict every packet kind explicitly through
-`process_control_packet()`, `process_user_packet()` and
-`process_video_packet()`. There is no behavior-model base class: even a
-trivial passthrough prediction is written out. The methods are named after
-the packet kind and take the decoded value of that packet, not the packet
-object:
-
-| Method | Input value | Prediction |
+| Question | `VIPInputPacketPolicy` | `VIPCheckMode` |
 | --- | --- | --- |
-| `process_control_packet()` | input `FrameSize` | output `FrameSize` |
-| `process_user_packet()` | input payload symbols | output payload symbols |
-| `process_video_packet()` | decoded frame or payload symbols | output frame or payload symbols |
+| What decision does it represent? | What an input should cause at the output. | How an expected output is compared with an observation. |
+| Where is it stored? | `VIPResult.policy`. | `PacketExpectation.check`. |
+| Who normally chooses it? | Your behavior model. | Your scoreboard adapter, usually by translating the model policy. |
+| Available values | `EXACT`, `SHAPE`, `DROP`. | `EXACT`, `SHAPE`. |
+| Does it carry wire data? | `VIPResult.expected` carries a decoded value, such as a frame or symbols. | `PacketExpectation.packet` carries an encoded expected packet. |
+| Can it mean no output? | Yes: `DROP` adds no expectation. | No: a comparison mode applies to a packet that must exist. |
 
-Every method returns one `VIPResult`. The custom scoreboard decodes the
-observed packet, calls the model, encodes the predicted value back into an
-output packet and queues the expectation through
-`BaseVIPScoreboard._add_prediction()`. Codec work stays in the scoreboard; the
-model owns IP state and calculations. Register writes, memory updates,
-completion events and `reset()` remain separate explicit model methods. See
-[Modelling DUT behavior](modeling.md) for ownership of state, geometry and
-functional calculations.
-
-## Prediction policies
-
-`VIPResult` selects how one prediction is checked:
-
-| Policy | Model result | Custom scoreboard action |
-| --- | --- | --- |
-| `EXACT` | expected value; optional tolerance | add an exact expectation |
-| `SHAPE` | expected value with the observable output geometry | add a shape expectation |
-| `DROP` | no expected value and zero tolerance | add no expectation |
-
-EXACT and SHAPE always contain an explicit expected value, so the scoreboard
-never infers IP-specific output geometry or payload length. `VIPResult` is the
-boundary between the behavior model and the custom scoreboard:
-`BaseVIPScoreboard` consumes `PacketExpectation`, not model results. The
-dispatch is the same for frame-processing and symbol-conversion IPs:
-
-```python
-def process_input_packet(self, packet):
-    if isinstance(packet, VIPControlPacket):
-        result = self.behavior_model.process_control_packet(
-            FrameSize(packet.width, packet.height)
-        )
-        expected = self.vip_output_codec.control_packet(
-            result.expected, interlacing=packet.interlacing
-        )
-    elif isinstance(packet, VIPUserPacket):
-        result = self.behavior_model.process_user_packet(packet.payload)
-        expected = VIPUserPacket(packet.user_type, result.expected)
-    elif isinstance(packet, VIPVideoPacket):
-        result = self.behavior_model.process_video_packet(
-            self.vip_input_codec.video_packet_to_frame(
-                packet, self.behavior_model.last_input_size,
-            )
-        )
-        expected = self.vip_output_codec.frame_to_video_packet(
-            result.expected, self.behavior_model.last_input_size,
-        )
-    else:
-        raise AssertionError(
-            f"Unsupported input packet type: {packet.packet_type}"
-        )
-    self._add_prediction(expected, result)
+```text
+accepted input
+    |
+behavior model -> VIPResult(policy, expected value, reason, tolerance)
+    |
+custom scoreboard
+    +-- DROP ---------------------> no expectation
+    |
+    +-- EXACT / SHAPE -> encode expected value
+                            |
+                       _add_prediction()
+                            |
+             PacketExpectation(packet, check=EXACT / SHAPE)
+                            |
+                 FIFO comparison with observed output
 ```
 
-`process_control_packet()` records the input geometry in the model and
-predicts the output geometry; the scoreboard rebuilds the CONTROL packet with
-the input interlacing. A model that discards user packets returns
-`VIPResult.drop()`; a passthrough model returns the input value through
-`VIPResult.exact()`.
+<!-- DIAGRAM: policy-to-check — show DROP leaving before encoding and the other
+two branches creating PacketExpectation objects with their corresponding modes. -->
+
+### The translation
+
+| Model result | Expected output | Queue action | Output check |
+| --- | --- | --- | --- |
+| `VIPResult.exact(value)` | One predictable packet. | Encode value; append expectation. | `VIPCheckMode.EXACT`. |
+| `VIPResult.shape(value, reason=...)` | One packet with known structure but undefined data values. | Encode a valid carrier of the expected length; append expectation. | `VIPCheckMode.SHAPE`. |
+| `VIPResult.drop(reason=...)` | No packet for this input. | Append nothing. | None. |
+
+`BaseVIPScoreboard._add_prediction(expected_packet, result)` performs the
+policy-to-mode translation. It returns immediately for DROP; otherwise it
+creates a `PacketExpectation` and calls `add_expectation()`.
+It does not encode the model's value for you.
+
+Check DROP **before encoding** in your adapter. A dropped result has no
+expected value, so trying to encode it as a frame would fail before
+`_add_prediction()` could discard it.
+
+DROP does not turn off observation. Any packet still produced by the DUT must
+match the next queued expectation; an output with an empty queue is an error.
+As with other ordered value checkers, identical adjacent packets can limit
+which input an erroneous output can be attributed to.
+
+### Examples of each policy
+
+```python
+import numpy as np
+
+from fpga_verification.altera.video.uvm import (
+    VIPCheckMode,
+    VIPInputPacketPolicy,
+    VIPResult,
+)
+
+exact = VIPResult.exact(np.array([[10, 20]], dtype=np.uint8))
+warm_up = VIPResult.shape(
+    np.zeros((1, 2), dtype=np.uint8),
+    reason="history is not ready",
+)
+discard = VIPResult.drop(reason="output disabled for this operation")
+
+assert exact.policy is VIPInputPacketPolicy.EXACT
+assert warm_up.policy is VIPInputPacketPolicy.SHAPE
+assert discard.expected is None
+assert VIPCheckMode(exact.policy.value) is VIPCheckMode.EXACT
+```
+
+`VIPResult.shape()` currently permits an omitted value at construction.
+The value-to-packet workflow in this book requires a carrier: provide the
+output shape and encodable sample values explicitly. Otherwise the codec
+cannot construct the expected output. Do not silently substitute the input
+when a transform changes output width, geometry, or payload length.
+
+### What the comparison actually checks
+
+Packet class and FIFO order are checked in both modes.
+
+| Packet | EXACT | SHAPE |
+| --- | --- | --- |
+| CONTROL | Width, height, and interlaced/progressive state. | Same checks as EXACT. |
+| USER | User type and every payload symbol. | User type and payload length. |
+| ANCILLARY | Every payload symbol. | Payload length. |
+| VIDEO | Decode both frames using the observed output CONTROL geometry; compare sample values. | Payload length only. |
+
+For CONTROL, the current checker compares `is_interlaced`, not every bit of
+the interlacing field. Add a project-specific check if field identity matters.
+For VIDEO SHAPE, the comparison does not independently decode or validate
+frame geometry; predict and check the corresponding CONTROL packet too.
+
+`tolerance` permits a bounded sample difference in an EXACT VIDEO check.
+It does not relax type, order, CONTROL, USER, ANCILLARY, or SHAPE checks.
+An exact result can therefore allow numeric error while retaining its exact
+packet and geometry contract.
+
+## Behavior-model boundary
+
+Models usually expose one method per supported input kind:
+
+| Method | Input value | Non-DROP expected value |
+| --- | --- | --- |
+| `process_control_packet(size)` | `FrameSize`. | Predicted output `FrameSize`. |
+| `process_user_packet(payload)` | Symbols. | Predicted output symbols. |
+| `process_video_packet(value)` | A frame array **or** symbols, according to the model contract. | Output frame **or** output symbols. |
+
+The behavior model owns the latest input geometry and design state.
+A custom scoreboard owns codec calls, expected output protocol context,
+and dispatch. Register writes and reset are separate model events.
+No behavior-model superclass is required.
+
+### Frame-processing adapter
+
+The following example assumes a model with `last_input_size`, the three
+prediction methods above, `process_register_write()`, and `reset()`.
+It supports CONTROL, USER, and VIDEO input. It deliberately rejects a VIDEO
+whose length contradicts input geometry before attempting array decoding.
+
+```python
+from fpga_verification.altera.video import (
+    VIPControlPacket, VIPUserPacket, VIPVideoPacket,
+)
+from fpga_verification.altera.video.uvm import (
+    BaseVIPScoreboard, VIPInputPacketPolicy,
+)
+from fpga_verification.video import FrameSize
+
+
+class FrameScoreboard(BaseVIPScoreboard):
+    def __init__(
+        self, name, parent, source_fmt, sink_fmt, behavior_model,
+        *, clock, reset, reset_active_level=True,
+    ):
+        super().__init__(
+            name, parent, source_fmt, sink_fmt,
+            clock=clock, reset=reset,
+            reset_active_level=reset_active_level,
+            quiet_cycles=2,
+        )
+        self.behavior_model = behavior_model
+        self.predicted_output_size = None
+
+    def process_input_packet(self, packet):
+        if isinstance(packet, VIPControlPacket):
+            result = self.behavior_model.process_control_packet(
+                FrameSize(packet.width, packet.height)
+            )
+            if result.policy is VIPInputPacketPolicy.DROP:
+                return
+            self.predicted_output_size = result.expected
+            expected = self.vip_output_codec.control_packet(
+                result.expected, interlacing=packet.interlacing,
+            )
+        elif isinstance(packet, VIPUserPacket):
+            result = self.behavior_model.process_user_packet(packet.payload)
+            if result.policy is VIPInputPacketPolicy.DROP:
+                return
+            expected = VIPUserPacket(packet.user_type, result.expected)
+        elif isinstance(packet, VIPVideoPacket):
+            size = self.behavior_model.last_input_size
+            assert size is not None, "input VIDEO arrived before CONTROL"
+            required = self.vip_input_codec.fmt.frame_symbol_count(size)
+            assert len(packet.payload) == required, (
+                f"expected {required} input symbols, got {len(packet.payload)}"
+            )
+            frame = self.vip_input_codec.video_packet_to_frame(packet, size)
+            result = self.behavior_model.process_video_packet(frame)
+            if result.policy is VIPInputPacketPolicy.DROP:
+                return
+            assert self.predicted_output_size is not None, (
+                "no predicted output CONTROL geometry"
+            )
+            expected = self.vip_output_codec.frame_to_video_packet(
+                result.expected, self.predicted_output_size,
+            )
+        else:
+            raise AssertionError(f"unsupported input packet: {type(packet)}")
+        self._add_prediction(expected, result)
+
+    def process_control_transaction(self, transaction):
+        if transaction.kind == "write":
+            self.behavior_model.process_register_write(
+                transaction.address, transaction.data,
+            )
+
+    def on_reset(self):
+        self.predicted_output_size = None
+        self.behavior_model.reset()
+```
+
+Input and predicted output geometry are separate: a resize operation must
+encode the output with its predicted size. The base scoreboard separately
+tracks **observed** output geometry for comparisons. This prevents a model's
+input size from silently being reused for a different output shape.
+
+This adapter preserves input interlacing and user type. A design that changes
+either needs an explicit model result and adapter for that behavior.
+
+### Symbol-processing adapter
+
+A symbol converter must often inspect payloads that cannot be decoded into
+a complete frame. Replace the VIDEO branch with a payload-level call:
+
+```python
+# Inside process_input_packet(), for a VIPVideoPacket:
+result = self.behavior_model.process_video_packet(packet.payload)
+if result.policy is not VIPInputPacketPolicy.DROP:
+    self._add_prediction(VIPVideoPacket(result.expected), result)
+```
+
+The model can validate length against its stored input geometry, calculate
+converted symbols, and return either EXACT or SHAPE with the **converted**
+output length. Grouping and splitting do not necessarily preserve length.
+
+Malformed-input recovery is a contract decision. If the DUT intentionally
+emits an incomplete payload, a frame decoder is the wrong boundary for that
+case. Use a payload-level prediction or an explicit malformed-input handler;
+do not weaken all valid-frame checks to accommodate it.
 
 ## Connect monitors to the scoreboard
 
@@ -305,8 +456,9 @@ decode output video. `sink_fmt` is always required. For an output-only VIP
 path, omit `source_fmt` and add a dedicated analysis export for the physical
 source transaction.
 
-A non-VIP `FrameSource` publishes `FrameTransaction` before it drives the
-physical conduit. This ordering lets the scoreboard create an expectation
+The `FrameSource` protocol requires a project-specific source to publish `FrameTransaction` before driving its
+physical conduit. The library supplies this interface contract, not a
+concrete driver for every physical source. This ordering lets the scoreboard create an expectation
 before the DUT can produce output.
 
 ## Reset, completion, and failures
@@ -321,6 +473,10 @@ When reset is asserted, the base scoreboard:
 The custom hook should clear input geometry and reset the behavior model. A
 mismatch found before reset remains sticky, so reset cannot hide a failed
 check.
+
+When no reset signal is supplied, automatic reset watching is disabled. A
+project must then manage its lifecycle explicitly. In the usual signal-driven
+setup, let the base class observe reset assertion and release.
 
 Use `wait_frame_checked()` when a test must wait for one more successfully
 checked video packet. Use `drain()` at the end of a stimulus group or test.

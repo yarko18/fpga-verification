@@ -21,6 +21,26 @@ is optional and does not change a normal run.
 Both `run_rtl_test()` and `run_component_test()` expose the same matrix
 command-line mode.
 
+## Keep three kinds of configuration distinct
+
+| Kind | When it changes | Example | Where to keep it |
+| --- | --- | --- | --- |
+| HDL parameter | Before compilation/elaboration. | Data width or queue depth. | `hdl_parameter()` field. |
+| Test configuration | Before a run. | A stimulus choice not sent to HDL. | Ordinary config field, or `matrix_parameter()` when it has a matrix domain. |
+| Runtime state | During simulation. | A mode register. | DUT register and behavior model. |
+
+A **preset** names one resolved configuration. A **matrix** chooses several
+configurations and schedules tests for each. A matrix does not write runtime
+registers for you.
+
+The [worked tutorial](../tutorial/index.md) starts with one `data_width`
+field, one preset, and three matrix widths. The declarations later in this
+chapter illustrate a generic converter with several interacting dimensions;
+copy the pattern, not its particular domain, into your own configuration.
+
+<!-- DIAGRAM: matrix-workflow — parameter domains and legality produce selected
+configurations; group tests per configuration, build once, then aggregate reports. -->
+
 ## Single and matrix runs
 
 Keep the existing command for one resolved configuration:
@@ -133,6 +153,10 @@ Use `matrix_parameter()` for an independent configuration choice needed by the
 test and build setup but not passed directly to HDL:
 
 ```python
+from fpga_verification.sim import matrix_parameter
+
+
+# Inside a ComponentConfig dataclass:
 operation: str = matrix_parameter(
     "PACK",
     values=("PACK", "UNPACK", "PAD", "UNPAD"),
@@ -217,6 +241,7 @@ beside the test rather than creating a global list of named cases.
 For pyuvm:
 
 ```python
+import pyuvm
 from fpga_verification.sim import balance, parameter_matrix
 
 
@@ -230,7 +255,7 @@ from fpga_verification.sim import balance, parameter_matrix
     strategy=balance(),
 )
 @pyuvm.test()
-class VideoPacketTest(SymbolAdapterVIPTest):
+class VideoPacketTest(pyuvm.uvm_test):
     ...
 ```
 
@@ -328,6 +353,7 @@ cancels jobs that have not started and terminates the complete process trees of
 active Verilator, Questa or Quartus jobs. Interrupted configurations are
 reported as errors rather than leaving active simulator processes behind.
 
-Parameter coverage and coverage-driven selection are intentionally separate
-future features. A matrix strategy states what was scheduled now; it must not
-be presented as stronger coverage than it actually provides.
+`ParameterCoverage` can report exercised parameter values and legal crosses;
+see [functional coverage](coverage.md#parameter-coverage). Selection driven by
+missing coverage is a separate future capability. A matrix strategy describes
+what was scheduled, not proof that every behavior or interaction was covered.

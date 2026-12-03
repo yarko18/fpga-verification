@@ -26,6 +26,21 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
         - balance
         - random_subset
 
+## Functional coverage
+
+::: fpga_verification.sim.coverage
+    options:
+      show_root_heading: true
+      members_order: source
+      members:
+        - CoverageScope
+        - CoverageGroup
+        - ParameterCoverage
+        - FunctionalCoverageSession
+        - functional_coverage_enabled
+        - get_functional_coverage_session
+        - report_functional_coverage
+
 ## Agents
 
 ::: fpga_verification.sim.agents
@@ -57,6 +72,10 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
       members_order: source
 
 ## Altera Video UVM components
+
+`VIPInputPacketPolicy` belongs to model predictions; `VIPCheckMode` belongs
+to queued output comparisons. See the [side-by-side explanation](../concepts/vip-verification.md#prediction-policy-versus-comparison-mode)
+before selecting one.
 
 ::: fpga_verification.altera.video.uvm
     options:

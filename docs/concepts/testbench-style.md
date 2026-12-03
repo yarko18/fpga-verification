@@ -20,6 +20,7 @@ simulation/<name>/
   env.py
   test_pyuvm.py
   run_test.py
+  coverage.py       # when coverage is enabled
 ```
 
 Omit a layer that adds no useful boundary. Add focused files such as
@@ -52,6 +53,7 @@ must not import cocotb, pyuvm, agents, a scoreboard or a DUT handle.
 | `env.py` | Buses, BFMs, agents, models, connections and task lifecycle. |
 | `test_pyuvm.py` | Contract-focused scenarios and common test lifecycle. |
 | `run_test.py` | DUT, simulator, sources and resolved configuration. |
+| `coverage.py` | Component-specific bins and sampling methods. |
 
 In every `run_test.py`, `PROJECT_ROOT` is the directory containing that runner:
 
@@ -81,8 +83,9 @@ must contain `default`. Select another preset only for an ordinary run with
 
 ## Lifecycle rule
 
-The base test should assert an objection, reset the environment, run the
-scenario, drain all expectations and stop background tasks in `finally`:
+For a pyuvm test (see the [introduction](pyuvm.md)), raise an objection, reset
+the environment, run the scenario, drain all expectations and stop background
+tasks in `finally`:
 
 ```python
 async def run_phase(self):
@@ -92,8 +95,10 @@ async def run_phase(self):
         await self.body()
         await self.env.drain()
     finally:
-        self.env.stop_tasks()
-        self.drop_objection()
+        try:
+            self.env.stop_tasks()
+        finally:
+            self.drop_objection()
 ```
 
 ## Review checklist
@@ -108,5 +113,6 @@ async def run_phase(self):
 - Test names describe contracts: reset, boundaries, concurrency and timing.
 - The runner contains no stimulus or expected-result calculation.
 
-A simple cocotb example is described in the
-[testbench tutorial](../tutorial/index.md).
+The [worked tutorial](../tutorial/index.md) deliberately starts with fewer
+files. Add these boundaries as their responsibilities become useful. The
+[module map](architecture.md) shows how the library packages support them.

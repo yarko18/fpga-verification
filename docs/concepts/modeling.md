@@ -3,150 +3,122 @@ Copyright 2026 Yaroslav Mariukha
 SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 -->
 
-# Modelling DUT behavior
+# Reference models and state
 
-Prediction has three distinct concerns:
+A reference model predicts the result required by the design's contract.
+It should be simpler to inspect than the RTL. Reproducing the RTL's pipeline
+and internal registers in Python can reproduce the same mistake.
 
-```text
-protocol objects -> custom scoreboard -> behavior model -> functional model
-```
+There are two useful model roles. They can be ordinary Python functions and
+classes; the library does not require a model base class.
 
-The split is useful when each boundary can be explained and tested
-independently. Do not create wrapper classes merely to satisfy a diagram.
+## Calculation versus history
 
-## Functional model: values in, values out
-
-A functional model accepts arrays, integers or small dataclasses and returns new
-values. It has no clocks, resets, register timing, packet order or analysis
-ports. It is a standalone core implementation: import it in a notebook, hand it
-to someone who knows the algorithm but not the verification architecture, and
-test it with plain Python.
-
-Methods are named after core operations (`resize()`,
-`process_video_frame()`, `process_offset_update()`), never after packet kinds.
-The only optional `fpga_verification` import is `fpga_verification.formats`,
-so every model works with the same numeric classes (for example `QFormat`)
-and shares their rounding and overflow semantics. `FrameSize`, `VideoFormat`,
-VIP packets, codecs, `cocotb` and `pyuvm` do not appear in a functional model.
-The behavior model owns register copies and geometry: it derives the output
-geometry from its configuration itself, and if a USER payload feeds the core
-math it remembers the last one and passes it with the frame. Symbol and
-protocol adapters are a separate category: their models may accept local
-layout objects, and this core rule does not apply to them.
-
-```python
-class TransformFunctionalModel:
-    def __init__(self, maximum):
-        self.maximum = maximum
-
-    def process_frame(self, frame, coefficient_0, coefficient_1):
-        value = frame * coefficient_0 + coefficient_1
-        return value.clip(0, self.maximum)
-```
-
-Use ordinary Python tests for boundaries, rounding, saturation and randomized
-input. If a calculation returns several diagnostic values, return a dataclass
-instead of placing them in hidden mutable state.
-
-## Behavior model: packet predictions and component state
-
-For a VIP IP, predict every packet kind explicitly through one method per
-kind. There is no behavior-model base class: a model that passes CONTROL
-packets through unchanged still writes the method out.
-
-| Method | Input value | Result |
+| Question | Functional model | Behavior model |
 | --- | --- | --- |
-| `process_control_packet()` | input `FrameSize` | `VIPResult` with the output geometry |
-| `process_user_packet()` | input payload symbols | `VIPResult` with the output payload |
-| `process_video_packet()` | decoded frame or payload symbols | `VIPResult` |
+| What does it receive? | Values plus explicit calculation parameters. | Accepted operations and current configuration. |
+| What does it remember? | Usually nothing between calls. | Modes, registers, prior frames, pending commands. |
+| Does it know simulation time? | No. | Usually no; events describe relevant ordering. |
+| What does reset do? | Nothing to a pure function. | Restores state according to the design contract. |
+| How can it be tested? | Ordinary Python assertions. | Ordinary Python sequences of method calls. |
 
-The methods are named after the packet kind and take the decoded value of
-that packet, not the packet object. The custom scoreboard owns
-`VIPFrameCodec`, decodes the observed packet, calls the model and encodes the
-predicted value back into an output packet. The behavior model owns the
-latest input CONTROL geometry, accepted register writes, operating mode,
-frame history and reset state. The functional model stays independent of
-packets and UVM.
+For a stateless adder, the tutorial's `predict_add()` is enough.
+For a configurable transform, keep the arithmetic in a function and the
+accepted coefficient settings in a small behavior object.
 
-Every behavior model takes `(cfg, layout)`: `cfg` is the test configuration
-holding the values transported to the DUT, `layout` the resolved view derived
-from it. A model reads transported parameters through `cfg` and derived
-formats and geometry through `layout`; a shared base class formalizes this
-construction contract while every prediction method stays written out
-per component.
+## Keep the arithmetic explicit
 
-For example, a frame-processing model handles VIDEO as follows:
+This standalone example calculates in a wider temporary type before clipping.
+That avoids overflow in the intermediate NumPy multiplication.
 
 ```python
-def process_video_packet(self, frame_in):
-    if self.last_input_size is None:
-        raise AssertionError("Input VIDEO packet arrived before CONTROL packet")
+import numpy as np
 
-    expected_frame = self.functional_model.process_frame(
-        frame_in, self.coefficient_0, self.coefficient_1,
-    )
-    return VIPResult.exact(expected_frame)
+
+def scale_samples(frame, gain, offset, maximum):
+    values = np.asarray(frame, dtype=np.int64)
+    return np.clip(values * gain + offset, 0, maximum)
 ```
 
-A symbol-conversion model receives the payload itself as its input value, so
-it can still compare the payload length with the last CONTROL geometry. A
-model that changes geometry encodes its result with the predicted output size,
-and its `process_control_packet()` predicts that same geometry.
+Document limits on the intermediate width too: `int64` is suitable only when
+the supported input and coefficient ranges fit. For fixed-point calculations,
+use [numeric formats](../how-to/numeric-formats.md) and state the rounding
+and overflow rules.
 
-Keep register writes, memory updates and completion events as separate explicit
-methods: they have different semantics from stream packets.
+Core arithmetic models should take arrays, numbers, or small local dataclasses.
+They do not need packet objects, DUT handles, cocotb, or pyuvm. A layout
+conversion model may reasonably accept a local immutable layout object.
 
-## Custom scoreboard: dispatch and expectations
+## Give state an owner
 
-The custom scoreboard's single `process_input_packet()` dispatches to the
-three behavior-model methods, decodes the observed packet into the model's
-input value, encodes the predicted value into an output packet and submits it
-to `BaseVIPScoreboard` through `_add_prediction()`. Policy, reason and
-tolerance come from `VIPResult`; DROP adds no expectation.
+A behavior model might expose these ordinary methods:
 
-The scoreboard forwards accepted register writes to `process_register_write()`
-and reset to `reset()`. It does not calculate pixel values, transform USER
-payloads, choose input geometry or predict output content. The base scoreboard
-retains observed output geometry for comparisons and owns the expectation queue.
+| Method | Event represented |
+| --- | --- |
+| `process_register_write(address, value)` | An accepted control write. |
+| `process_frame(frame)` | A new accepted frame needing prediction. |
+| `set_coefficients(address, values)` | A test installed external memory contents. |
+| `complete_update(values)` | A checked command result becomes active. |
+| `reset()` | Reset changes transient state and register defaults. |
 
-## Explicit output policy
+These names are project conventions, not a generic library interface.
+Keep different events separate when their semantics differ.
 
-For every predicted packet, use:
+For structured projects, a constructor such as `Model(cfg, layout)` makes
+independent configuration and derived formats visible. It is a convention:
+there is no shared behavior-model superclass enforcing it.
 
-- `VIPResult.exact(expected_value, tolerance=...)` when content is
-  predictable;
-- `VIPResult.shape(expected_value, reason=...)` when only output type and
-  the observable geometry are predictable;
-- `VIPResult.drop(reason=...)` when no packet should be produced.
+## Update from accepted events
 
-EXACT and SHAPE carry an explicit expected value. In a SHAPE prediction the
-payload values are irrelevant, but the carrier must be encodable in the
-output format and its length must match the expected output: a frame-based
-model can use a zero frame of the expected geometry. For PACK/UNPACK
-conversions the length is the converted one, not necessarily the input length.
-The scoreboard must not substitute the input packet for an omitted prediction.
+If a control write stalls, the DUT has not yet accepted the new value.
+An input-side monitor should notify the model when acceptance occurs.
+Updating the model when a test merely requests the write can make predictions
+use a mode that the hardware has not entered.
 
-Warm-up periods, disabled modes and malformed-input recovery are behavior-model
-decisions. They do not require IP-specific branches in the scoreboard.
+When streams and registers can change together, define when configuration is
+sampled: at the first beat, at a frame boundary, or another documented event.
+Choose transactions and monitor ordering that preserve that rule.
 
-## Reset and external state
+<!-- DIAGRAM: state-ownership — accepted control writes and data events enter
+one behavior model; arithmetic is a separate box; reset and retained RAM differ. -->
 
-Decide which state resets and which survives. External memory can retain
-coefficient arrays while registers and pending history return to defaults. The
-behavior model, memory BFM and scoreboard protocol context do not necessarily
-share one reset policy.
+## Adapt models to VIP verification
 
-When a test writes model-visible data directly into a memory BFM, update the
-prediction state through the same environment helper. Otherwise the DUT and
-model can consume different coefficient sets.
+VIP behavior models commonly predict decoded CONTROL, USER, and VIDEO values:
 
-## Test the boundaries
+| Method | Input | Returned `VIPResult.expected` for an output |
+| --- | --- | --- |
+| `process_control_packet(size)` | Input `FrameSize`. | Predicted output `FrameSize`. |
+| `process_user_packet(payload)` | Input symbols. | Predicted output symbols. |
+| `process_video_packet(value)` | Frame array or payload symbols. | Predicted output frame or symbols. |
 
-1. Test functional calculations without a simulator.
-2. Test behavior modes, register writes, history and reset as ordinary Python.
-3. Test scoreboard packet dispatch and expectation creation.
-4. Use RTL simulation for handshake, timing and integration.
+The custom scoreboard decodes before calling the model and encodes the result
+afterward. The model remembers any geometry it needs; the codec itself is
+stateless. Models for other interfaces can use a different local result type.
 
-The [stateful transform](../case-studies/stateful-transform.md) and
-[memory-backed component](../case-studies/memory-backed-component.md) show how
-these rules scale to larger testbenches.
+The result policy states whether an output is exact, only its shape is known,
+or it should be dropped. Supply an explicit encodable output value for exact
+and shape predictions. A shape prediction can use a zero array with the
+expected output geometry and a valid output dtype.
+
+See [prediction policies and comparison modes](vip-verification.md#prediction-policy-versus-comparison-mode)
+for how this becomes a check.
+
+## Reset and retained state
+
+Write down the reset contract for each state group.
+
+| State | Typical reset decision to verify |
+| --- | --- |
+| Control registers | Restore documented defaults. |
+| Pending predictions | Discard work cancelled by reset. |
+| Frame history | Clear or restart the warm-up interval. |
+| External memory | Retain contents unless the interface contract says otherwise. |
+| A failure already observed | Preserve it; reset must not hide an error. |
+
+When a test installs a coefficient array directly into a memory BFM, update
+the model through the same environment helper. When hardware calculates a new
+array, predict it first, check the actual completion and memory result, then
+commit the checked state.
+
+Next: [observe and check transactions](checking.md).

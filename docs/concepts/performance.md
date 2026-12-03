@@ -10,7 +10,26 @@ metrics answer when it appeared and whether the pipeline sustained traffic.
 The calculations are protocol-independent; cocotb normally supplies the real
 timestamps.
 
+## Start with the question
+
+| Question | Measurement |
+| --- | --- |
+| How long until output begins? | Start-of-packet latency. |
+| How long until the operation finishes? | End-to-end duration. |
+| How busy is each interface? | Accepted beats divided by observed cycles. |
+| What happens between operations? | Gaps and start intervals across a sequence. |
+
+A packet here means a matched logical group of transfers; it need not be a
+particular application packet format. Count physical accepted beats, including
+protocol overhead when it is part of the observed group.
+
+<!-- DIAGRAM: performance-window — input and output SoP/EoP timestamps,
+inclusive cycle counts, useful beats, stalls, and inter-packet gaps. -->
+
 ## Observation model
+
+SoP means start of packet; EoP means end of packet. Here they identify the
+first and last accepted transfers of the measured group.
 
 `PacketObservation` pairs the same logical packet at a DUT input and output.
 `beats` is the number of useful accepted transfers. Monitor, source and sink

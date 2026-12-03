@@ -10,36 +10,55 @@ memory. Keep these roles separate from the data-stream agent: control
 transactions update the behavior model; memory BFMs model a visible memory
 contract; DMA BFMs model command, response and stream traffic.
 
+## Choose who drives each interface
+
+| DUT role | Testbench role | Model connection |
+| --- | --- | --- |
+| Register slave | Control master drives requests; passive monitor observes acceptance. | Accepted writes update behavior state. |
+| Memory master | Memory slave returns data and accepts writes. | Shared memory image supplies externally visible storage. |
+| DMA command producer | DMA model consumes commands and moves stream data. | Command/status checks and memory comparisons verify completion. |
+
+<!-- DIAGRAM: control-memory — separate control requests, accepted observations,
+DUT memory accesses, shared byte memory, and model-state updates. -->
+
 ## Avalon-MM master
 
 `AvalonMMMasterBFM` is a lightweight, single-transaction host. It supports
 reads, writes, read-modify-write, polling, timeouts, optional byte enables and
 `waitrequest`. It does not issue bursts or multiple outstanding reads.
 
+This example assumes an active-high reset, a command register at address 0,
+and a status bit at address 4 that remains set after completion. Adapt the
+register map and address units to the DUT contract.
+
 ```python
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import RisingEdge
+from cocotb.triggers import ClockCycles, FallingEdge
 from cocotbext.avalon import AvalonMMMasterBFM
 
 
 @cocotb.test()
 async def control_register_test(dut):
-    cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
+    clock_task = cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
     avmm = AvalonMMMasterBFM.from_prefix(
         dut, "control", dut.clk, reset=dut.reset,
         default_byteenable=0xF,
-    ).start()
+    )
+    avmm.start()  # Initializes signals; the master start() returns None.
+    try:
+        dut.reset.value = 1
+        await ClockCycles(dut.clk, 2)
+        await FallingEdge(dut.clk)
+        dut.reset.value = 0
+        await avmm.wait_reset_release(active_value=1)
 
-    dut.reset.value = 1
-    await RisingEdge(dut.clk)
-    dut.reset.value = 0
-    await avmm.wait_reset_release(active_value=1)
-
-    await avmm.write(0x00, 0x00000001, timeout_cycles=32)
-    status = await avmm.read(0x04, timeout_cycles=32)
-    await avmm.wait_set(0x04, 0x1, timeout_cycles=256)
-    assert status & 0x1 in (0, 1)
+        await avmm.write(0x00, 0x00000001, timeout_cycles=32)
+        await avmm.wait_set(0x04, 0x1, timeout_cycles=256)
+        status = await avmm.read(0x04, timeout_cycles=32)
+        assert status & 0x1
+    finally:
+        clock_task.cancel()
 ```
 
 Manual construction is useful when signal names do not share a prefix.

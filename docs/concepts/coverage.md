@@ -10,6 +10,25 @@ It complements assertions and scoreboards: a scoreboard says whether an
 observed result is correct, while coverage says whether the intended input,
 state and interaction classes occurred at all.
 
+## Read a coverage model
+
+| Term | Meaning | Example |
+| --- | --- | --- |
+| Coverpoint | One observed property. | Operand sign. |
+| Bin | A category counted by that coverpoint. | Positive or negative. |
+| Cross | Combinations of several coverpoints. | All four pairs of operand signs. |
+| Sampling event | When an observation is counted. | An accepted and checked addition. |
+| Closure requirement | A declared threshold for the completed suite. | Every required sign pair was observed. |
+
+A 100% report means all declared bins were hit. It does not prove that the
+bins describe every important requirement, or that the results were correct.
+Keep assertions alongside coverage.
+
+<!-- DIAGRAM: coverage-fanout — one accepted transaction feeds correctness,
+coverage, and timing consumers; each answers a different question. -->
+
+## Enable collection
+
 The optional
 [`cocotb-coverage`](https://github.com/mciepluc/cocotb-coverage) integration is
 available on Python 3.11 and newer:
@@ -52,7 +71,7 @@ Do not put DUT-specific bins in a generic BFM or protocol agent. A BFM owns bus
 timing and a monitor owns accepted transactions; neither knows which values or
 crosses are important for a particular IP.
 
-For a structured pyuvm testbench, keep the IP-specific wrapper beside the
+For a structured pyuvm testbench, keep the component-specific wrapper beside the
 testbench, normally in `simulation/<name>/coverage.py`. Instantiate it in the
 environment and connect it to the same monitor analysis ports used by
 scoreboards and metrics:
@@ -67,7 +86,7 @@ This keeps sampling aligned with actual protocol acceptance. Reusable
 protocol-only coverage may be packaged as an optional subscriber, but the
 environment still chooses whether to connect it. Scenario coverage that
 combines configuration, control state, input and output usually belongs to the
-IP-specific collector.
+component-specific collector.
 
 The reusable structure has four distinct responsibilities:
 
@@ -94,7 +113,11 @@ is from `cocotb-coverage`; the lifecycle is supplied by `fpga-verification`.
 `ParameterCoverage` reuses the domains already declared for matrix planning:
 
 ```python
-scope = CoverageScope("top.my_ip.parameters")
+from fpga_verification.sim import CoverageScope, ParameterCoverage
+
+
+# cfg must declare matrix domains for operation, width, and lanes.
+scope = CoverageScope("top.component.parameters")
 parameters = ParameterCoverage(
     scope,
     cfg,
@@ -197,12 +220,12 @@ backpressure behavior to measure.
 `VIPPacketCoverage` records both broad categories (`video`, `control`, `user`,
 `ancillary`) and exact packet types. The exact user bins are `user1` through
 `user8`, matching the packet types represented by `VIPPacketType`. Pass
-`expected_types` when a specific VIP/IP profile supports only a subset; when
+`expected_types` when a specific interface profile supports only a subset; when
 omitted, exact types are derived from `expected_kinds`.
 
 Cycle coverage and packet coverage answer different questions. The former
 samples every clock; the latter should be connected to accepted, decoded packet
-observations. Keep field ranges, control/video relationships, and IP-specific
+observations. Keep field ranges, control/video relationships, and component-specific
 requirements in the project coverage model, where the supported feature profile
 is known.
 

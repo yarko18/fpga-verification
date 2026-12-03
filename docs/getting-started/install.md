@@ -7,14 +7,63 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 `fpga-verification` supports Python 3.10 through 3.13.
 
-## Install a release
+## Create a Python environment
+
+The commands in this book use Bash on Linux or a similar shell. From a working
+directory, create and activate a virtual environment:
 
 ```bash
-python -m pip install fpga-verification
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
 ```
 
-The package installs the neutral data helpers, cocotb and pyuvm components,
-simulation runners, and hardware-in-the-loop utilities together.
+On Windows, activate with `.venv\Scripts\Activate.ps1` in PowerShell and set
+simulator selection with `$env:SIM = "questa"` instead of Bash's `SIM=questa`.
+Use a simulator and compiler installation appropriate to that platform.
+
+## Choose a package source
+
+| Goal | Installation |
+| --- | --- |
+| Use the library in your own project | `python -m pip install fpga-verification` |
+| Follow this book's repository examples | Clone the repository and install it editable as shown below. |
+| Collect functional coverage | Install the `functional-coverage` extra with Python 3.11 or newer. |
+
+To follow the examples:
+
+```bash
+git clone https://github.com/yarko18/fpga-verification.git
+cd fpga-verification
+python -m pip install -e .
+```
+
+If you already have a checkout, use it instead of cloning again. Keep the
+checkout and documentation version together: example files are in the source
+repository, not a separate command installed by the package.
+
+The package installs data helpers, cocotb, pyuvm components, runners, and
+hardware-access utilities together. Installing pyuvm does not require you
+to use it in a test. HDL simulators are installed separately.
+
+For coverage, run from the repository root:
+
+```bash
+python -m pip install -e ".[functional-coverage]"
+```
+
+## Check the environment
+
+```bash
+python -c "import fpga_verification; print(fpga_verification.__file__)"
+verilator --version
+```
+
+For Questa, check `vsim -version` instead. A Python import succeeding does
+not prove that the simulator or native compiler is available.
+
+Continue with [your first simulation](quickstart.md). The tables below
+separate requirements for core simulation from optional integrations.
 
 ## Develop the library
 
@@ -45,7 +94,7 @@ FPGA_DOCS_PYTHON=python3 ./docs/mkdoc.sh build
 | `vcom` in `PATH` | Questa simulations containing VHDL |
 
 `pip` installs all Python runtime dependencies declared in `pyproject.toml`:
-NumPy, cocotb, cocotbext-avalon, pyuvm, pytest, tqdm, and VUnit. No additional
+NumPy, cocotb, cocotbext-avalon, pyuvm, pytest, tabulate, tqdm, and VUnit. No additional
 Python packages are required for normal use.
 
 Verilator needs no fpga-verification environment variables. To select Questa,

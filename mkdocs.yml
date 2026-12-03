@@ -8,6 +8,7 @@ docs_dir: docs
 site_dir: site
 exclude_docs: |
   README.md
+  diagram-plan.md
   **/*.drawio
   hooks/**
 
@@ -19,14 +20,14 @@ theme:
       accent: indigo
       toggle:
         icon: material/brightness-7
-        name: Переключить на тёмную тему
+        name: Switch to dark theme
 
     - scheme: slate
       primary: indigo
       accent: indigo
       toggle:
         icon: material/brightness-4
-        name: Переключить на светлую тему
+        name: Switch to light theme
 
 plugins:
   - search

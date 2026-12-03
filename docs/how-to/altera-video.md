@@ -14,6 +14,22 @@ packet-stream order.
 numpy frame <-> VIPFrameCodec <-> VIP packet objects <-> Avalon-ST frames
 ```
 
+## Keep the representations distinct
+
+| Representation | Meaning | Main helper |
+| --- | --- | --- |
+| Frame array | Application sample values and geometry. | `ImageGenerator`, `FrameSize`. |
+| Payload symbols | Ordered samples in the selected transport layout. | `VideoPayloadCodec`. |
+| VIP packet | Typed CONTROL, USER, ANCILLARY, or VIDEO content. | Packet classes, `VIPFrameCodec`. |
+| Physical transfers | Accepted data beats and sideband signals. | Avalon-ST BFMs and `VIPAgent`. |
+
+A frame can require several packets, and a packet can require many physical
+beats. Keeping these levels separate prevents a pixel count from being mistaken
+for a bus-transfer count.
+
+<!-- DIAGRAM: video-layers — array geometry, payload symbols, typed packet,
+and accepted bus beats, with the codec responsible for each conversion. -->
+
 ## Packet model
 
 The packet classes are ordinary Python objects. A `VIPFrame` groups the packets

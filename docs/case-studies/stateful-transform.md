@@ -3,62 +3,73 @@ Copyright 2026 Yaroslav Mariukha
 SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 -->
 
-# Stateful frame transform
+# Stateful frame processing
 
-Consider a stream component with manual and automatic modes. In manual mode two
-registers select `coefficient_0` and `coefficient_1`. In automatic mode the
-component derives an effective coefficient set from a configurable history
-window of earlier frames.
+Consider a frame processor with manual and automatic modes. Manual mode uses
+two register coefficients. Automatic mode derives coefficients from a history
+of earlier frames. The arithmetic alone cannot predict the next output:
+the model must also know the mode and history.
 
-The verification problem is register state, frame history and output timing.
+## Divide the responsibilities
 
-## Split calculation from time
+| Part | Owns | Example |
+| --- | --- | --- |
+| Functional model | Calculation on explicit values. | Apply coefficients; compute frame statistics. |
+| Behavior model | Mode, registers, history, and reset defaults. | Choose the coefficients for this frame. |
+| Scoreboard | Frame decoding, prediction dispatch, output comparison. | Turn a predicted array into an expected packet. |
+| Environment | Register writes, stream connections, task lifecycle. | Connect accepted control writes to the model. |
 
-The functional model accepts a frame and a resolved coefficient set. It returns
-the transformed frame and any intermediate bounds useful for diagnostics. It
-does not own the history window or know when registers were written.
+An automatic algorithm may use only **previous** frames. Predict before adding
+the current frame to the history if that is the hardware contract.
 
-The behavior model owns:
+<!-- DIAGRAM: frame-history — show which previous frames determine the current
+prediction, where the current frame enters history, and the warm-up interval. -->
 
-- current mode;
-- manual coefficient registers;
-- configured history depth;
-- the rolling history window;
-- the last resolved values;
-- reset defaults.
+## Warm-up is still an output contract
 
-For every input frame it returns an explicit `VIPResult`.
+Suppose output data is undefined until the history window is full, but the
+DUT must still emit one correctly sized frame. In a VIP behavior model, use a
+shape prediction with an encodable carrier.
 
-## Warm-up is still a contract
-
-Before the history window is full, the component produces an output packet but
-its data is not yet defined. Represent that with a shape expectation:
+This method fragment assumes `frame_in` has the expected output geometry
+and `expected` is calculated in the ready branch:
 
 ```python
-if len(self.history) < self.history_depth:
-    result = VIPResult.shape(reason="history warm-up")
-else:
-    result = VIPResult.exact(expected, tolerance=allowed_error)
+import numpy as np
+from fpga_verification.altera.video.uvm import VIPResult
+
+
+def predict_with_history(frame_in, history_ready, calculate, allowed_error=0):
+    if not history_ready:
+        return VIPResult.shape(
+            np.zeros_like(frame_in),
+            reason="history warm-up",
+        )
+    expected = calculate(frame_in)
+    return VIPResult.exact(expected, tolerance=allowed_error)
 ```
 
-`SHAPE` verifies packet type and output length; it is not a skipped comparison.
-Once the window is ready, exact checking begins without changing the scoreboard
-architecture.
+When output geometry or sample representation differs, allocate a zero array
+in that output format instead. Do not copy arbitrary input values into a
+narrower output format merely because SHAPE ignores their values.
 
-## Control ordering
+SHAPE still requires output. DROP means no output should exist.
+See [policy versus comparison mode](../concepts/vip-verification.md#prediction-policy-versus-comparison-mode).
 
-An Avalon-MM monitor publishes accepted register writes to the scoreboard. The
-scoreboard forwards them to the same behavior model used for frame prediction.
-This is essential: a model updated when the test *requests* a write can get
-ahead of a DUT that accepted it later.
+## Control ordering and reset
 
-## Useful scenarios
+Update model registers from accepted writes. State exactly when a frame
+captures the active coefficients. A write during a frame might affect the
+current frame or only the next one; the test must follow the documented rule.
 
-- reset defaults and both modes;
-- coefficient boundaries;
-- first exact result after warm-up;
-- several history depths;
-- frames queued while earlier outputs are still pending;
-- randomized ready/valid timing;
-- reset with a pending frame, followed by clean recovery;
-- a separate sustained-throughput scenario.
+| Scenario | What to check |
+| --- | --- |
+| First frame after reset | Reset mode and warm-up output contract. |
+| First frame after history fills | Transition from SHAPE to EXACT. |
+| Manual coefficient boundary | Arithmetic range and overflow behavior. |
+| Changed history depth | Which history is retained or discarded. |
+| Several frames in flight | Predictions remain ordered despite output latency. |
+| Reset during activity | Cancelled work and restarted history. |
+| Sustained traffic | Throughput measured separately from value checks. |
+
+Next: [memory-backed processing](memory-backed-component.md).

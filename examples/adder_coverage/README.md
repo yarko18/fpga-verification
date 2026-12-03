@@ -23,7 +23,7 @@ leaves out:
   `data_width`; `--matrix` reruns it for every width.
 - **Functional coverage** - `coverage.py` declares the operand-sign cross
   with `CoverageScope` and `CoverageGroup`; a `--coverage` run samples it
-  from `test_random` and writes `adder_coverage.xml`. Four directed sign
+  from `test_random` and writes the runner-managed `logs/functional_coverage.xml`. Four directed sign
   combinations guarantee a full cross before the random tail.
 
 Randomness comes from `cocotb.RANDOM_SEED`: `--seed N` fixes a run and the
@@ -32,15 +32,18 @@ auto-generated seed of an unseeded run is reported with a rerun hint.
 ```bash
 cd examples/adder_coverage/simulation
 SIM=verilator python run_test.py
-python run_test.py --param-preset 4bit_adder
+python run_test.py --param-preset 4bit_adder --test test_random
 python run_test.py --matrix
 ```
 
 For a coverage run, install the optional dependency and use Python 3.11 or
-newer:
+newer. Install from the repository root, then return to the simulation
+directory:
 
 ```bash
+cd ../../..
 python -m pip install -e ".[functional-coverage]"
+cd examples/adder_coverage/simulation
 python run_test.py --coverage
 python run_test.py --matrix --coverage
 ```

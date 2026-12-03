@@ -3,60 +3,70 @@ Copyright 2026 Yaroslav Mariukha
 SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 -->
 
-# Memory-backed streaming component
+# Memory-backed processing
 
-Consider a component with a packet stream, an Avalon-MM control port, external
-memory masters, two clock domains and an interrupt. Several coefficient arrays
-live in external memory; scalar coefficients and mode selection live in
-registers. One command can also update a coefficient array from captured frames.
+Consider a streaming component with registers, external coefficient arrays,
+and a command that recalculates those arrays. It may also have separate clock
+domains and a completion interrupt.
 
-The case study focuses on keeping all observable state coherent.
+The challenge is keeping the model and DUT aligned about which values are
+active and when they become active.
 
-## Separate four kinds of state
+## Name the state groups
 
-Treat these state groups explicitly:
+| State | Model owner | Reset question |
+| --- | --- | --- |
+| Mode and scalar coefficients | Behavior model. | Which registers return to defaults? |
+| Arrays in external memory | Memory BFM, mirrored in prediction state as needed. | Does RAM retain its contents? |
+| Pending command | Behavior model and command checker. | Is work aborted or completed? |
+| Frame geometry and partial traffic | Protocol observer and scoreboard. | Which context is discarded? |
+| Completion and interrupt state | Control/status checker. | When does acknowledgement clear it? |
 
-1. register state owned by the behavior model;
-2. coefficient arrays stored in the memory model;
-3. transient command state and completion events;
-4. protocol context such as the active control geometry.
+One reset method that blindly clears everything is unlikely to match all
+these contracts.
 
-Reset may affect these groups differently. For example, registers and pending
-commands can reset while external memory contents survive. `on_reset()` must
-follow the RTL contract rather than clearing every Python object indiscriminately.
+## Install memory through one helper
 
-## Keep memory and prediction coherent
-
-Use one helper whenever a test installs a coefficient array:
+The following environment fragment assumes `self.memory` supports byte writes,
+`self.behavior_model` stores coefficient copies, and `values` already has
+the required byte order and storage dtype:
 
 ```python
 def set_coefficient(self, address, values):
     self.memory.write(address, values.tobytes())
-    self.behavior_model.set_coefficient(address, values)
+    self.behavior_model.set_coefficient(address, values.copy())
 ```
 
-Updating only memory or only the behavior model creates a false comparison.
-Runtime address changes should select the same array in both the DUT-visible
-memory map and the prediction state.
+Validate byte order, element width, alignment, and address range at this
+boundary. Keeping a copy prevents later stimulus edits from silently changing
+the reference state.
 
-## Model commands in phases
+Runtime address changes must select the same array in the DUT-visible memory
+map and the model. Test address changes independently of arithmetic changes.
 
-A long-running update command often has three distinct model operations:
+## Separate prediction, checking, and commit
 
-- predict the result without changing state;
-- compare memory, status and interrupt outputs from the DUT;
-- commit the checked result as the next active coefficient state.
+| Phase | Action | Why it is separate |
+| --- | --- | --- |
+| Predict | Calculate the expected new array without changing active state. | The command has not completed. |
+| Observe | Wait for memory writes, status, and interrupt behavior. | Data and completion can have different timing. |
+| Check | Compare actual memory and completion against the contract. | A completion signal alone does not prove correct data. |
+| Commit | Make the checked result the model's active state. | Later frames must use the completed update. |
 
-Keeping prediction and commit separate prevents the model from moving ahead of
-an operation that has not completed.
+<!-- DIAGRAM: memory-update — show prediction, DUT memory writes, completion,
+comparison, and commit; separate retained memory from resettable state. -->
 
-## Useful scenarios
+## Cover interactions deliberately
 
-- stream passthrough and active modes;
-- each coefficient group independently and in combination;
-- default and runtime memory addresses;
-- command completion, status and interrupt acknowledgement;
-- randomized memory latency and stream backpressure;
-- unsupported frame geometry followed by a valid frame;
-- reset during an in-flight stream packet;
-- reset-state versus retained-memory behavior.
+Useful scenarios include independent coefficient groups, runtime addresses,
+command completion and acknowledgement, memory latency, stream backpressure,
+unsupported geometry followed by recovery, and reset during active work.
+
+For multiple clock domains, observe each interface using its own clock.
+Measure latency between domains only with a defined common time reference;
+the single-clock [stream analyzer](../concepts/performance.md) does not infer
+a clock-domain relationship.
+
+See [registers, memory, and DMA](../how-to/control-and-memory.md) for the available
+bus models, then use the [example guide](../examples/index.md) to choose a
+smaller starting project.

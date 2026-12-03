@@ -3,63 +3,72 @@ Copyright 2026 Yaroslav Mariukha
 SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 -->
 
-# FPGA Verification
+# A practical guide to FPGA Verification
 
-`fpga-verification` is a Python library of reusable verification components,
-developed primarily for Intel/Altera FPGA video-processing systems. It also
-provides cocotb BFMs for Altera-specific protocols such as Avalon-ST and
-Avalon-MM, along with models for components such as DMA controllers.
+`fpga-verification` helps you test FPGA designs with Python. You can start
+with a few assertions around a small RTL module, then reuse the same ideas
+for streaming data, registers, memory, and larger testbenches.
 
-The library supports verification workflows for components from:
+This book teaches that progression. It assumes basic Python and familiarity
+with clocks, reset, and HDL ports. You do not need SystemVerilog UVM experience.
+Each new testbench term is introduced through the job it performs.
 
-- [Video and Vision Processing Suite (VVP)](https://www.altera.com/products/ip/po-3150/video-and-vision-processing-suite)
-- [Video and Image Processing Suite (VIP)](https://docs.altera.com/r/docs/683416/22.1/video-and-image-processing-suite-user-guide/about-the-video-and-image-processing-suite)
+## What the library contributes
 
-The library provides a UVM-like testbench structure built on cocotb and pyuvm.
-It keeps test data, protocol conversion, reference behaviour, and simulation
-plumbing in separate layers. This allows the same prediction code to be reused
-in fast unit tests, cocotb simulations, and hardware-in-the-loop tests.
+A simulator executes your RTL. **cocotb** lets Python drive and observe that
+simulation. **fpga-verification** adds runners, shared configuration, parameter
+matrices, coverage support, data helpers, and reusable verification components.
+**pyuvm** is an optional way to organize a larger testbench into components
+with a common lifecycle.
 
-![](./media/schema.drawio::Page-1)
+```text
+Python test and reference calculation
+                |
+       cocotb + reusable helpers
+                |
+        simulator running RTL
+```
 
-It includes:
+<!-- DIAGRAM: tool-stack — distinguish host runner, Python in simulation,
+and HDL simulator; show where this library and optional pyuvm participate. -->
 
-- cocotb helpers for Avalon-ST and Avalon-MM interfaces;
-- Altera Avalon-ST Video packet codecs and pyuvm verification components;
-- simulation runners for plain RTL, Altera components, and Platform Designer;
-- a black-box Altera DMA model and sparse byte memory;
-- stream latency and throughput measurements;
-- simulator-independent video and numeric data helpers;
-- persistent Quartus System Console access for hardware-in-the-loop tests.
+The core workflow starts with plain RTL. Interface-specific chapters explain
+the available Avalon, video, and Quartus integrations when you need them.
+Those integrations have their own protocol and tool requirements; they are
+not prerequisites for learning the core workflow.
 
-!!! note
-    Hardware-in-the-loop functionality is under development.
+## Read from the beginning
 
-## Start here
+1. [Understand what a test proves](concepts/big-picture.md).
+2. [Install the tools](getting-started/install.md) and
+   [run the first example](getting-started/quickstart.md).
+3. [Build a complete testbench](tutorial/index.md), including a reference
+   calculation, reset, reproducible inputs, and checks.
+4. Learn how to [separate responsibilities](concepts/architecture.md) as the
+   design grows.
+5. Add [parameter exploration](concepts/config-and-matrix.md),
+   [coverage](concepts/coverage.md), and [performance checks](concepts/performance.md).
 
-1. [Install the package](getting-started/install.md).
-2. [Run the minimal testbench](getting-started/quickstart.md).
-3. Follow the complete [video-packet endianness tutorial](tutorial/index.md).
+Code labelled with a filename in the worked tutorial forms a complete project.
+Other chapters include smaller fragments and state the surrounding objects
+they need. The [example guide](examples/index.md) points to complete runnable
+projects in the repository.
 
-The example preserves packet order, identifier beats, CONTROL packets and USER
-packets. It reverses the valid bytes within each VIDEO payload beat, including
-a partial final beat.
+## Find a particular answer
 
-The tutorial shows how to assemble a working testbench. The
-[architecture](concepts/architecture.md) and [modeling](concepts/modeling.md) chapters
-explain why the responsibilities are separated. Focused how-to guides cover
-runners, interfaces, data formats, performance and hardware access.
+| Your question | Start with |
+| --- | --- |
+| How do I compile my sources and run Python tests? | [Simulation runners](how-to/runners.md) |
+| How do I keep Python and HDL parameters consistent? | [Configuration](concepts/config-and-matrix.md) |
+| What should a model calculate? | [Reference models](concepts/modeling.md) |
+| How do I detect missing, extra, or reordered outputs? | [Transaction checking](concepts/checking.md) |
+| What are agents, phases, and analysis ports? | [pyuvm introduction](concepts/pyuvm.md) |
+| How do I debug a failing simulation? | [Failure diagnosis](how-to/debugging.md) |
+| Which class or function should I call? | [API guide](api/index.md) |
 
-The case studies describe reusable verification problems:
+The [glossary](reference/glossary.md) provides short definitions throughout
+the book. The [case studies](case-studies/stateless-converter.md) discuss
+generic design problems without depending on an external component project.
 
-- a [stateless stream converter](case-studies/stateless-converter.md);
-- a [stateful frame transform](case-studies/stateful-transform.md);
-- a [memory-backed streaming component](case-studies/memory-backed-component.md).
-
-Use the generated [API reference](api/simulation.md) when you already know
-which component you need.
-
-## Project links
-
-- [Package on PyPI](https://pypi.org/project/fpga-verification/)
-- [Source repository](https://github.com/yarko18/fpga-verification)
+Source code and examples are in the
+[project repository](https://github.com/yarko18/fpga-verification).
