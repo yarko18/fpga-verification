@@ -18,7 +18,7 @@ def main():
         hdl_toplevel="stream_fifo",
         test_module="simulation.test",
         parameter_presets=PARAMETER_PRESETS,
-        intel_libraries=("altera_mf",),
+        intel_libraries=("altera_mf",),          # <-- connect Intel library to support scfifo
         python_paths=("..",),
     )
 
