@@ -30,7 +30,7 @@ from fpga_verification.altera.dma import (
 ```
 
 For a testbench-level flow, see
-[Avalon-MM and DMA](../../guide/control-and-memory.md).
+[Avalon-MM and DMA](../../how-to/control-and-memory.md).
 
 ## `DMAAddressRegion`
 

@@ -38,15 +38,15 @@ It includes:
 ## Start here
 
 1. [Install the package](getting-started/install.md).
-2. [Run the minimal testbench](getting-started/minimal-testbench.md).
-3. Follow the complete [video-packet endianness tutorial](tutorial/stream-pipeline.md).
+2. [Run the minimal testbench](getting-started/quickstart.md).
+3. Follow the complete [video-packet endianness tutorial](tutorial/index.md).
 
 The example preserves packet order, identifier beats, CONTROL packets and USER
 packets. It reverses the valid bytes within each VIDEO payload beat, including
 a partial final beat.
 
 The tutorial shows how to assemble a working testbench. The
-[architecture](guide/architecture.md) and [modeling](guide/modeling.md) chapters
+[architecture](concepts/architecture.md) and [modeling](concepts/modeling.md) chapters
 explain why the responsibilities are separated. Focused how-to guides cover
 runners, interfaces, data formats, performance and hardware access.
 

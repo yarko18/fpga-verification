@@ -40,5 +40,5 @@ python -m pip install -e .
 For early experiments, change `width`, `height`, color planes, and
 `pixels_in_parallel` in small unit tests first. Run the fast Python tests
 before moving the same scenario into a cocotb or Questa regression. See
-[Video frames](guide/video-frames.md) for the public data API and
-[Altera Avalon-ST Video](guide/altera-video.md) for packet conversion.
+[Video frames](../how-to/video-frames.md) for the public data API and
+[Altera Avalon-ST Video](../how-to/altera-video.md) for packet conversion.

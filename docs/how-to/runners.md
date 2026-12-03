@@ -256,7 +256,7 @@ cfg = load_test_config(TestConfig)
 Do not also pass a conflicting `component_parameters` mapping. A missing,
 stale or malformed runtime configuration is an error by design: creating a
 new default config in cocotb would hide a mismatch with generated HDL. See
-[Project style](../guide/testbench-style.md) for the ownership rule.
+[Project style](../concepts/testbench-style.md) for the ownership rule.
 
 Put reusable single-run configurations in a preset mapping:
 
@@ -297,7 +297,7 @@ Parameter presets are only for ordinary single-configuration runs.
 without changing the matrix baseline.
 
 When the same tests must cover several elaborated parameter sets, use the
-[parameter matrix guide](../guide/parameter-matrix.md). Matrix domains are
+[parameter matrix guide](../concepts/config-and-matrix.md). Matrix domains are
 optional metadata, relevance is declared beside each cocotb/pyuvm test, and
 illegal `TestConfig` combinations are removed before a simulator starts.
 

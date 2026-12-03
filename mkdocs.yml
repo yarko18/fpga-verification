@@ -53,12 +53,8 @@ markdown_extensions:
       pygments_lang_class: true
   - pymdownx.inlinehilite
   - pymdownx.superfences
-
-extra_javascript:
-  - https://cdn.jsdelivr.net/npm/wavedrom@3.6.2/skins/default.js
-  - https://cdn.jsdelivr.net/npm/wavedrom@3.6.2/skins/dark.js
-  - https://cdn.jsdelivr.net/npm/wavedrom@3.6.2/wavedrom.min.js
-  - javascripts/wavedrom-init.js
+  - pymdownx.snippets:
+      base_path: .
 
 extra_css:
   - stylesheets/extra.css

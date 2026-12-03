@@ -24,6 +24,6 @@ behavior.
   components and Platform Designer systems.
 
 For task-oriented examples, see the
-[video-packet tutorial](../tutorial/stream-pipeline.md),
-[Avalon-MM and DMA](../guide/control-and-memory.md) and
-[simulation runners](../sim/runners.md).
+[testbench tutorial](../tutorial/index.md),
+[Avalon-MM and DMA](../how-to/control-and-memory.md) and
+[simulation runners](../how-to/runners.md).

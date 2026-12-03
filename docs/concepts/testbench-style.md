@@ -109,4 +109,4 @@ async def run_phase(self):
 - The runner contains no stimulus or expected-result calculation.
 
 A simple cocotb example is described in the
-[video-packet endianness tutorial](../tutorial/stream-pipeline.md).
+[testbench tutorial](../tutorial/index.md).

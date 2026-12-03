@@ -32,7 +32,7 @@ from cocotbext.avalon import (
 ```
 
 For an end-to-end testbench flow, see the
-[video-packet tutorial](../../tutorial/stream-pipeline.md).
+[testbench tutorial](../../tutorial/index.md).
 
 ## Shared interface description
 
@@ -206,7 +206,7 @@ when the testbench must provide `ready` or insert backpressure. Calling
 The BFM monitor reports accepted beats and complete frames. For coverage of
 every raw `ready`/`valid` clock state or per-beat backpressure duration, start
 the separate `fpga_verification.protocols.avalon_st.AvalonSTCycleCoverage`
-sidecar described in the [functional coverage guide](../../guide/functional-coverage.md).
+sidecar described in the [functional coverage guide](../../concepts/coverage.md).
 
 ## Ready timing and backpressure
 

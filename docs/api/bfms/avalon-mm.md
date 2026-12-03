@@ -24,7 +24,7 @@ Subclass `AvalonMMSlaveBFM` when a slave must implement behavior other than
 memory storage.
 
 For a task-oriented control and memory example, see
-[Avalon-MM and DMA](../../guide/control-and-memory.md).
+[Avalon-MM and DMA](../../how-to/control-and-memory.md).
 
 ## `AvalonMMBus`
 
