@@ -15,7 +15,7 @@ class TestConfig(ComponentConfig):
     data_width: int = hdl_parameter(
         8,
         name="DATA_WIDTH",
-        values=(4, 8, 16),
+        values=range(2, 16),
     )
 
     def __post_init__(self):
@@ -25,5 +25,6 @@ class TestConfig(ComponentConfig):
 
 PARAMETER_PRESETS = {
     "default": TestConfig(),
-    "small": TestConfig(data_width=4),
+    "4bit_adder": TestConfig(data_width=4),
+    "8bit_adder": TestConfig(data_width=8),
 }
