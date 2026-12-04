@@ -5,32 +5,46 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 # A practical guide to FPGA Verification
 
-`fpga-verification` helps you test FPGA designs with Python. You can start
-with a few assertions around a small RTL module, then reuse the same ideas
-for streaming data, registers, memory, and larger testbenches.
+`fpga-verification` is a Python verification library currently focused on
+Altera FPGAs, with particular emphasis on video processing IP using Avalon-ST Video interfaces,
 
-This book teaches that progression. It assumes basic Python and familiarity
-with clocks, reset, and HDL ports. You do not need SystemVerilog UVM experience.
-Each new testbench term is introduced through the job it performs.
+Library provides:
+
+- Quartus environment support
+- Altera IPs simulatio and Avalon-ST/Avalon-MM BFMs.
+- UVM style testbenches support
+- Functional coverage and multidimensional reports
+- Intel VIP/VVP video processing library support: UVM agents, scoreboard
+- Video packet encoding/decoding, TPG generatots and helpers
+
+`fpga-verification` library simplifies simulation of components created
+for Platform Designer by automating component generation, preparation of
+simulation sources and libraries, and execution of cocotb tests. It also
+supports plain RTL testbenches without component generation.
+
+This book starts with a small RTL module, then develops the same testing ideas
+for streaming data, registers, memory, and larger testbenches. It assumes basic
+Python and familiarity with clocks, reset, and HDL ports. You do not need
+SystemVerilog UVM experience. Each new testbench term is introduced through
+the job it performs.
+
+Useful knowledge:
+
+- [Video and Image Processing Suite (VIP)](https://www.macnica.com/content/dam/macnicagwi/americas/mai/public/en/images/pdfs/ug-vip-683416-726807.pdf)
+- [Video and Vision Processing Suite (VVP)](https://docs.altera.com/r/docs/683329/26.1.1/video-and-vision-processing-suite-ip-user-guide/about-the-video-and-vision-processing-suite)
+- [Intel Quartus and Platform Designer](https://faculty-web.msoe.edu/johnsontimoj/Common/FILES/ug-qpp-platform-designer.pdf)
+- [Cocotb framework](https://www.cocotb.org/)
+- [Avalon Interface Specifications](https://www.intel.com/content/www/us/en/content-details/655048/avalon-interface-specifications.html)
 
 ## What the library contributes
 
 A simulator executes your RTL. **cocotb** lets Python drive and observe that
 simulation. **fpga-verification** adds runners, shared configuration, parameter
 matrices, coverage support, data helpers, and reusable verification components.
-**pyuvm** is an optional way to organize a larger testbench into components
+**pyuvm** is an optional way to organize a larger UVM testbench into components
 with a common lifecycle.
 
-```text
-Python test and reference calculation
-                |
-       cocotb + reusable helpers
-                |
-        simulator running RTL
-```
-
-<!-- DIAGRAM: tool-stack — distinguish host runner, Python in simulation,
-and HDL simulator; show where this library and optional pyuvm participate. -->
+![](./media/index.drawio::Page-1)
 
 The core workflow starts with plain RTL. Interface-specific chapters explain
 the available Avalon, video, and Quartus integrations when you need them.

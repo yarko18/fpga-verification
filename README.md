@@ -5,10 +5,15 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 # FPGA Verification
 
-Reusable Python tools for FPGA simulation and hardware-in-the-loop
-verification. The library combines protocol codecs, cocotb and pyuvm
-components, plain RTL and generated-component runners, DMA modeling, performance measurements,
-and Quartus System Console access.
+Reusable Python verification tools currently focused on Altera FPGAs, with
+particular emphasis on video processing and verification of Intel/Altera video
+processing IP using Avalon-ST Video interfaces. The library provides frame
+generation, packet codecs, stream agents, and ordered output checking. It
+simplifies simulation of components created for Platform Designer, from
+component generation and simulation-library preparation to running cocotb
+tests. It also supports plain RTL simulation, pyuvm components, DMA modeling,
+performance measurements, and Quartus System Console access for
+hardware-in-the-loop verification.
 
 [Documentation](https://yarko18.github.io/fpga-verification/) ·
 [PyPI](https://pypi.org/project/fpga-verification/) ·
