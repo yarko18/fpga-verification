@@ -31,3 +31,7 @@ python run_test.py --param-preset custom1
 ```
 
 Use `SIM=questa` for Questa and `-g` for debug mode.
+
+For the same RTL and tests packaged with a Platform Designer component
+description and `run_component_test()`, continue with the separate
+[stream_fifo_component](../stream_fifo_component) example.

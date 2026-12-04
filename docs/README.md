@@ -6,7 +6,7 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 # Working on the book
 
 The published documentation is organized as a learning path: first simulation,
-a repository example walkthrough, architecture, broader verification, interface
+a progression through repository examples, architecture, broader verification, interface
 integrations, and generic case studies. API pages provide lookup material after the concepts.
 
 Edit [navigation.md](navigation.md) to change the reading order. Keep the first
@@ -37,6 +37,10 @@ examples or prove their behavior.
 ## Keep examples reviewable
 
 - Base tutorials on the existing `examples/` projects and identify their files.
+- Follow the progression: `adder`, `adder_full`, `stream_fifo`,
+  `stream_fifo_component`, then `endianity_swap`.
+- Prefer short responsibility tables; link to deeper explanations instead of
+  describing every line of a source file.
 - State the assumed surrounding objects for fragments.
 - Include repository code through source snippets; avoid a second implementation
   with different test names, presets, or configuration domains.

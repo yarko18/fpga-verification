@@ -6,7 +6,7 @@
     - [Install the tools](getting-started/install.md)
     - [Run and understand a simulation](getting-started/quickstart.md)
 - Part 2 — Understand a testbench
-    - [Walk through the parameterized adder](tutorial/index.md)
+    - [From RTL to video verification](tutorial/index.md)
     - [Choose useful tests](concepts/test-design.md)
     - [Find and reproduce failures](how-to/debugging.md)
 - Part 3 — Organize a growing project

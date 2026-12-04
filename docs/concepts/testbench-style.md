@@ -114,5 +114,5 @@ async def run_phase(self):
 - The runner contains no stimulus or expected-result calculation.
 
 The [repository walkthrough](../tutorial/index.md) explains the smaller
-`examples/adder_coverage` testbench. Add these boundaries as their responsibilities become useful. The
+`examples/adder_full` testbench. Add these boundaries as their responsibilities become useful. The
 [module map](architecture.md) shows how the library packages support them.

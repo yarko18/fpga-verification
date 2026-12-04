@@ -30,7 +30,7 @@ Randomness comes from `cocotb.RANDOM_SEED`: `--seed N` fixes a run and the
 auto-generated seed of an unseeded run is reported with a rerun hint.
 
 ```bash
-cd examples/adder_coverage/simulation
+cd examples/adder_full/simulation
 SIM=verilator python run_test.py
 python run_test.py --param-preset 4bit_adder --test test_random
 python run_test.py --matrix
@@ -43,7 +43,7 @@ directory:
 ```bash
 cd ../../..
 python -m pip install -e ".[functional-coverage]"
-cd examples/adder_coverage/simulation
+cd examples/adder_full/simulation
 python run_test.py --coverage
 python run_test.py --matrix --coverage
 ```

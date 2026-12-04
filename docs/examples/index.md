@@ -5,104 +5,41 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 # Repository example guide
 
-The examples are small executable projects. Read them in the order below
-to add one kind of complexity at a time. Paths are relative to the repository
-root; run each command from its stated directory.
+Read the projects in this order. The [tutorial](../tutorial/index.md)
+explains their files, connections, and commands. Each project also has its
+own README.
 
-| Example | What it adds | Test style | Extra tools |
+| Project | What it adds | Runner | Extra requirements |
 | --- | --- | --- | --- |
-| `examples/adder` | Runner, clock, reset, arithmetic assertions. | Direct cocotb. | HDL simulator. |
-| `examples/adder_coverage` | Shared configuration, presets, matrix, sign coverage. | Direct cocotb. | Optional coverage extra. |
-| `examples/stream_fifo` | Queue behavior, backpressure, simultaneous operations. | Direct cocotb with a setup helper. | Vendor simulation models. |
-| `examples/endianity_swap` | Models, agents, packet checking, and environment lifecycle. | pyuvm. | HDL simulator; plain RTL. |
+| [adder](https://github.com/yarko18/fpga-verification/tree/main/examples/adder) | Plain RTL, clock/reset, arithmetic assertions. | `run_rtl_test()` | HDL simulator. |
+| [adder_full](https://github.com/yarko18/fpga-verification/tree/main/examples/adder_full) | Parameters, presets, matrix tests, functional coverage. | `run_rtl_test()` | `functional-coverage` extra for coverage runs. |
+| [stream_fifo](https://github.com/yarko18/fpga-verification/tree/main/examples/stream_fifo) | Vendor FIFO, ordering, and backpressure. | `run_rtl_test()` | Quartus simulation models. |
+| [stream_fifo_component](https://github.com/yarko18/fpga-verification/tree/main/examples/stream_fifo_component) | Platform Designer generation of the same FIFO. | `run_component_test()` | Quartus `ip-make-ipx` and `ip-generate`. |
+| [endianity_swap](https://github.com/yarko18/fpga-verification/tree/main/examples/endianity_swap) | pyuvm, VIP agent, models, and scoreboard. | `run_rtl_test()` | pyuvm, included in the library dependencies. |
 
-These directory names refer only to examples shipped with this library.
-The book does not depend on an external component project.
+All projects support Questa and Verilator. The first four use direct cocotb
+tests; `endianity_swap` organizes its tests with pyuvm. The examples are
+self-contained and require no external component repository.
 
-## First simulation
+## Run an example
 
-From the repository root:
+From the repository root, choose a project's `simulation` directory:
 
 ```bash
 cd examples/adder/simulation
-python run_test.py
-python run_test.py --test test_random --seed 12345
+SIM=verilator python run_test.py --seed 12345
 ```
 
-Read `run_test.py` before `test.py`. Identify which code chooses the sources
-and which code checks behavior. Follow the [quickstart](../getting-started/quickstart.md)
-for a guided walkthrough.
+Use `SIM=questa` for Questa. Run `python run_test.py --help` for filtering,
+presets, matrix, coverage, and debug options. Available presets and matrix
+domains are declared by each example.
 
-## Configuration and coverage
+## Find the next topic
 
-Install the optional coverage dependency from the **repository root** using
-Python 3.11 or newer:
-
-```bash
-python -m pip install -e ".[functional-coverage]"
-cd examples/adder_coverage/simulation
-python run_test.py
-python run_test.py --param-preset 4bit_adder --test test_random
-python run_test.py --matrix --plan
-python run_test.py --matrix --coverage
-```
-
-The example's early directed tests use values chosen for the default eight-bit
-width. `test_random` is width-aware across the declared 2–15-bit matrix.
-Select it when exploring a smaller preset without running those default-width
-demonstrations.
-
-Follow the [tutorial walkthrough](../tutorial/index.md) for a detailed reading
-of this example. For a quick orientation, inspect:
-
-| File | Question to answer |
+| Example | Related chapters |
 | --- | --- |
-| `config.py` | Which values go to HDL, and which widths are legal? |
-| `test.py` | How does the test use the resolved width and random seed? |
-| `coverage.py` | Which operand classes and crosses are sampled? |
-| `run_test.py` | How are presets supplied to the common runner? |
-
-The runner-managed report is under `logs/functional_coverage.xml`.
-For a filtered run, coverage is still reported but suite-level closure is
-deferred. See [coverage](../concepts/coverage.md).
-
-## Queue behavior and backpressure
-
-From the repository root:
-
-```bash
-cd examples/stream_fifo/simulation
-python run_test.py
-```
-
-This example instantiates a vendor FIFO primitive. Configure its simulation
-libraries as described in [the runner guide](../how-to/runners.md#quartus-libraries-without-component-generation).
-
-Its five steps check one transfer, fill/drain order, a blocked write, a
-simultaneous read/write interval, and randomized pauses. Identify the
-difference between a requested write and an accepted write.
-
-## A structured video-stream testbench
-
-From the repository root:
-
-```bash
-cd examples/endianity_swap/simulation
-python run_test.py --test PacketFlowTest
-python run_test.py --matrix --plan
-```
-
-The DUT reverses valid symbols within each VIDEO payload beat while preserving
-CONTROL and USER packets. It provides a small complete application of
-[VIP verification](../concepts/vip-verification.md).
-
-| File | Responsibility to inspect |
-| --- | --- |
-| `functional_model.py` | Pure symbol transformation. |
-| `behavior_model.py` | Input geometry and explicit prediction policy. |
-| `scoreboard.py` | Payload-level dispatch and ordered expectations. |
-| `env.py` | Agent construction, connections, reset, and cleanup. |
-| `test.py` | Scenarios, completion, and matrix declarations. |
-
-This example uses symbols as the model boundary. The frame-processing adapter
-in the VIP chapter is a separate pattern for models that calculate on arrays.
+| `adder` | [First simulation](../getting-started/quickstart.md), [runners](../how-to/runners.md). |
+| `adder_full` | [Configuration and matrices](../concepts/config-and-matrix.md), [coverage](../concepts/coverage.md). |
+| `stream_fifo` | [Vendor models](../how-to/runners.md#quartus-libraries-without-component-generation), [accepted transfers](../concepts/checking.md). |
+| `stream_fifo_component` | [Generated components](../how-to/runners.md#generated-component). |
+| `endianity_swap` | [pyuvm](../concepts/pyuvm.md), [VIP checking](../concepts/vip-verification.md), [testbench architecture](../concepts/architecture.md). |

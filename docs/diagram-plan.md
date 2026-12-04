@@ -13,7 +13,10 @@ Search for the ID in the target chapter to find the hidden placement marker.
 | --- | --- | --- |
 | tool-stack | index.md | Host runner, Python in simulation, HDL simulator, optional pyuvm. |
 | verification-loop | concepts/big-picture.md | Accepted inputs feed both DUT and prediction; outputs meet at comparison. |
-| adder-timing | tutorial/index.md | Existing `adder_coverage` random test: falling-edge stimulus, rising-edge sampling, ReadOnly checks, then coverage sampling. |
+| adder-timing | tutorial/index.md | Existing `adder_full` random test: falling-edge stimulus, rising-edge sampling, ReadOnly checks, then coverage sampling. |
+| fifo-simulator-paths | tutorial/index.md | Shared FIFO RTL and tests; Quartus model copies and patches for Verilator, original models for Questa. |
+| fifo-component-flow | tutorial/index.md | Component Tcl, configuration, and sources feed generation before model preparation and simulation. |
+| endianity-testbench | tutorial/index.md | VIPAgent source/sink connect the DUT to scoreboard observations, model predictions, and ordered checks. |
 | library-flow | concepts/architecture.md | Module groups, host/simulator boundary, configuration transport, analysis fan-out. |
 | state-ownership | concepts/modeling.md | Accepted register writes, current model state, pure calculation, and retained memory. |
 | expectation-queue | concepts/checking.md | Queue insertion and removal, missing output, unexpected output. |

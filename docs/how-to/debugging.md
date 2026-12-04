@@ -12,7 +12,7 @@ error, a timeout, and an output mismatch require different investigations.
 
 Save the simulator, selected test, parameter configuration, and random seed.
 For the parameterized adder, run this from
-`examples/adder_coverage/simulation/`:
+`examples/adder_full/simulation/`:
 
 ```bash
 python run_test.py --test test_random --param-preset 4bit_adder --seed 12345

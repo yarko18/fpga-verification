@@ -204,7 +204,7 @@ async def test_random(dut):
             report_functional_coverage(
                 dut._log.info,
                 node="top.adder_signs",
-                filename=Path(__file__).with_name("adder_coverage.xml"),
+                filename=Path(__file__).with_name("adder_full.xml"),
             )
     finally:
         clock_task.cancel()

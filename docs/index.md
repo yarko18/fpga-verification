@@ -56,8 +56,8 @@ not prerequisites for learning the core workflow.
 1. [Understand what a test proves](concepts/big-picture.md).
 2. [Install the tools](getting-started/install.md) and
    [run the first example](getting-started/quickstart.md).
-3. [Walk through the parameterized adder](tutorial/index.md) in `examples/`
-   to understand configuration, checks, coverage, and matrix runs.
+3. [Follow the examples from RTL to video](tutorial/index.md): adder,
+   parameters and coverage, vendor FIFO, component generation, and VIP checking.
 4. Learn how to [separate responsibilities](concepts/architecture.md) as the
    design grows.
 5. Add [parameter exploration](concepts/config-and-matrix.md),

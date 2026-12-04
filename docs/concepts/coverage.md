@@ -243,5 +243,5 @@ runners and BFMs do not import it. `--coverage` validates Python 3.11+ and the
 `fpga-verification[functional-coverage]` extra before simulation.
 
 See the
-[registered-adder demo](https://github.com/yarko18/fpga-verification/tree/main/examples/adder_coverage)
+[registered-adder demo](https://github.com/yarko18/fpga-verification/tree/main/examples/adder_full)
 for a complete small run that reaches and checks a declared coverage target.

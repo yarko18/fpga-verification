@@ -3,246 +3,246 @@ Copyright 2026 Yaroslav Mariukha
 SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 -->
 
-# Understand an existing testbench
+# From RTL to video verification
 
-This tutorial walks through `examples/adder_coverage`, a complete testbench
-already included in the repository. Open its files alongside this chapter
-and run the commands in that directory.
+The projects in `examples/` build up the workflow one step at a time.
+Open their files alongside this chapter. Start with a small RTL testbench;
+add configuration, vendor models, and structured packet checking as you go.
 
-The [quickstart](../getting-started/quickstart.md) uses `examples/adder` to
-introduce a plain cocotb test and the simulation runner. This example adds
-shared configuration, parameter presets, a matrix, and functional coverage
-to the same small arithmetic problem. Those features are easier to inspect
-here before applying them to streaming and video designs.
-
-Use an activated Python environment with the library and an HDL simulator
-installed. No Quartus installation or pyuvm knowledge is needed for this
-example. Coverage requires the optional extra and Python 3.11 or newer.
-
-## 1. Find the existing files
-
-From the repository root:
-
-```bash
-cd examples/adder_coverage/simulation
-SIM=verilator python run_test.py --seed 12345
-```
-
-This runs the six tests with the default eight-bit configuration.
-Use `SIM=questa` to select Questa instead. Commands below run from the same
-simulation directory unless stated otherwise.
-
-```text
-examples/adder_coverage/
-  src/
-    adder.sv
-  simulation/
-    __init__.py
-    config.py
-    coverage.py
-    run_test.py
-    test.py
-```
-
-| File | Responsibility |
-| --- | --- |
-| [src/adder.sv](https://github.com/yarko18/fpga-verification/blob/main/examples/adder_coverage/src/adder.sv) | HDL: Implementation of N-bit adder with overflow detection. |
-| [simulation/config.py](https://github.com/yarko18/fpga-verification/blob/main/examples/adder_coverage/simulation/config.py) | Python: DUT HDL parameters, matrix domain, and named presets. |
-| [simulation/run_test.py](https://github.com/yarko18/fpga-verification/blob/main/examples/adder_coverage/simulation/run_test.py) | Python: Project setup and runner. |
-| [simulation/test.py](https://github.com/yarko18/fpga-verification/blob/main/examples/adder_coverage/simulation/test.py) | Python: Cocotb tests and coverage sampling. |
-| [simulation/coverage.py](https://github.com/yarko18/fpga-verification/blob/main/examples/adder_coverage/simulation/coverage.py) | Python: Coverage setup, coverpoints and their cross. |
-
-The source blocks below are included directly from these repository files.
-The arithmetic prediction is short enough to live inside `test.py`;
-this example does not need a separate model or environment class.
-
-## 2. Read the hardware contract
-
-Open `src/adder.sv`. On every rising edge outside reset, the DUT samples
-`a` and `b`, then computes their `sum` and a signed-`overflow` flag.
-The active-low reset clears both outputs. A width must be at least 2 bits.
-
-The stored sum has `DATA_WIDTH` bits. Signed overflow means that two operands
-of the same sign produced a result of the opposite sign. It differs from an
-unsigned carry.
-
-| Eight-bit operands | Stored sum | Signed overflow |
+| Example | What it adds | Runner |
 | --- | --- | --- |
-| 3 and 4 | 7 | No. |
-| 127 and 1 | 128, representing −128 | Yes. |
-| 255, representing −1, and 1 | 0 | No. |
+| [adder](#1-adder-plain-rtl) | Clock, reset, stimulus, and assertions. | `run_rtl_test()` |
+| [adder_full](#2-adder_full-parameters-matrix-and-coverage) | Parameters, matrix tests, and functional coverage. | `run_rtl_test()` |
+| [stream_fifo](#3-stream_fifo-vendor-ip) | Vendor IP models and streaming transfers. | `run_rtl_test()` |
+| [stream_fifo_component](#4-stream_fifo_component-platform-designer) | Platform Designer component generation. | `run_component_test()` |
+| [endianity_swap](#5-endianity_swap-pyuvm-and-vip) | pyuvm, a VIP agent, models, and a scoreboard. | `run_rtl_test()` |
 
-These observations are the contract the Python tests check.
+Follow [installation](../getting-started/install.md) first. Each command block
+below starts at the **repository root**. Use `SIM=verilator` or `SIM=questa`
+to choose the simulator; Verilator is the default.
 
-## 3. Follow the configuration into HDL and Python
+## 1. adder: plain RTL
 
-The complete `simulation/config.py` is:
+The first project is an eight-bit registered adder. On a rising clock edge,
+it adds `a` and `b` and reports signed overflow. Active-low reset clears the
+outputs. Python drives inputs and checks the results with cocotb.
+
+| File in `examples/adder/` | Responsibility |
+| --- | --- |
+| [src/adder.sv](https://github.com/yarko18/fpga-verification/blob/main/examples/adder/src/adder.sv) | HDL: Implementation of an eight-bit adder with overflow detection. |
+| [simulation/run_test.py](https://github.com/yarko18/fpga-verification/blob/main/examples/adder/simulation/run_test.py) | Python: Project setup and runner. |
+| [simulation/test.py](https://github.com/yarko18/fpga-verification/blob/main/examples/adder/simulation/test.py) | Python: Clock, reset, directed and random arithmetic tests. |
+
+The complete runner is:
 
 ```python
---8<-- "examples/adder_coverage/simulation/config.py"
+--8<-- "examples/adder/simulation/run_test.py"
 ```
 
-| Declaration | Meaning |
-| --- | --- |
-| `ComponentConfig` | Shared configuration that the runner transports to the simulator test. |
-| `hdl_parameter(8, name="DATA_WIDTH", ...)` | Default Python value and the corresponding HDL parameter name. |
-| `values=range(2, 16)` | Matrix domain: widths 2 through 15, inclusive. |
-| `__post_init__()` | Validation used when constructing a resolved configuration. |
-| `PARAMETER_PRESETS` | Named choices for ordinary single-configuration runs. |
-
-A default value, a preset, and a matrix domain serve different purposes.
-Defining the domain does not make an ordinary run explore every width.
-
-The test restores the runner's configuration with
-`load_test_config(TestConfig)`. It should not construct a fresh default
-configuration: that would disagree with HDL when a different preset is selected.
-
-## 4. Read the runner as the project description
-
-The complete `simulation/run_test.py` is:
-
-```python
---8<-- "examples/adder_coverage/simulation/run_test.py"
-```
-
-| Argument | What it connects |
-| --- | --- |
-| `project_root=PROJECT_ROOT` | Relative paths to this simulation directory. |
-| `sources=("../src",)` | The HDL compiler to the example's RTL. |
-| `hdl_toplevel="adder"` | The simulator to the top-level HDL module. |
-| `test_module="simulation.test"` | cocotb to the Python tests. |
-| `python_paths=("..",)` | Python imports to the directory containing the `simulation` package. |
-| `parameter_presets=PARAMETER_PRESETS` | The selected configuration to both HDL and Python. |
-
-Unlike the plain adder's single test module, this example uses a Python package:
-`test.py` imports `.config` and `.coverage`. That explains the combination
-of `test_module="simulation.test"` and `python_paths=("..",)`.
-
-The runner prepares and launches the simulation. The test module supplies
-stimulus and checks.
-
-## 5. Follow the tests from simple to general
-
-Open `simulation/test.py` and read the functions in file order.
-
-| Test | What to inspect |
-| --- | --- |
-| `test_portA` | Drive one operand while the other is zero. |
-| `test_portB` | Check the other operand independently. |
-| `test_portsAB` | Check both operands together. |
-| `test_overflow` | Derive the signed limit from the resolved width. |
-| `test_reset` | Check output clearing after arithmetic activity. |
-| `test_random` | Combine width-aware inputs, reproducible randomness, assertions, matrix metadata, and optional coverage. |
-
-The early directed examples use fixed small operands. Only `test_random`
-is decorated to explore the full width domain; the other tests run once at
-the default configuration during a matrix invocation.
-
-Read `test_random` in this order:
-
-| Step | Code to locate | Purpose |
-| --- | --- | --- |
-| Resolve values | `load_test_config()`, `mask`, `sign_bit` | Match the elaborated HDL width. |
-| Choose randomness | `Random(cocotb.RANDOM_SEED)` | Reproduce stimulus with the runner's seed. |
-| Initialize | Clock creation and active-low reset | Put the DUT into a known state. |
-| Choose operands | Four directed pairs, then twenty random pairs | Exercise every operand-sign pair before adding variety. |
-| Drive | `await FallingEdge(dut.clk)` | Change inputs before the sampling edge. |
-| Observe | `RisingEdge()`, then `ReadOnly()` | Read settled registered outputs. |
-| Predict and compare | `expected_sum`, `expected_overflow`, assertions | Check the arithmetic contract. |
-| Sample coverage | `coverage.write(...)` | Count the checked operation when coverage is enabled. |
-| Clean up | `clock_task.cancel()` in `finally` | Stop the clock even after an assertion fails. |
-
-<!-- DIAGRAM: adder-timing — illustrate test_random from
-examples/adder_coverage/simulation/test.py: falling-edge input writes,
-rising-edge sampling, ReadOnly comparison, and subsequent coverage sampling. -->
-
-This DUT has no handshake: every rising edge outside reset samples inputs.
-A streaming test instead needs to identify
-[accepted transfers](../concepts/checking.md).
-
-Run the same test at a different width:
+`run_rtl_test()` compiles `sources`, selects the HDL `hdl_toplevel`, and
+loads the Python `test_module`. Paths are relative to `project_root`;
+`python_paths` makes the test module importable.
 
 ```bash
-python run_test.py --test test_random --param-preset 4bit_adder --seed 12345
+cd examples/adder/simulation
+
+# run all tests
+python run_test.py
+
+# run only test_random
+python run_test.py --test test_random
+
+# run only test_random with 12345 seed
+python run_test.py --test test_random --seed 12345
 ```
 
-The preset changes both HDL and Python to four bits. The seed repeats the
-random choices for that configuration; changing width changes the operand range.
+Read `test_random`: drive inputs on the falling edge,
+wait for the rising edge and `ReadOnly()`, then compare the settled outputs.
+An assertion failure makes the test fail.
 
-## 6. See what coverage measures
+See the [quickstart](../getting-started/quickstart.md) for the first-run details.
 
-Open `simulation/coverage.py`:
+## 2. adder_full: parameters, matrix, and coverage
+
+`adder_full` extends the same adder with a `DATA_WIDTH` parameter.
+The testbench now explores several widths and records which operand-sign
+combinations it checked.
+
+| File in `examples/adder_full/` | Responsibility |
+| --- | --- |
+| [src/adder.sv](https://github.com/yarko18/fpga-verification/blob/main/examples/adder_full/src/adder.sv) | HDL: Implementation of an N-bit adder with overflow detection. |
+| [simulation/config.py](https://github.com/yarko18/fpga-verification/blob/main/examples/adder_full/simulation/config.py) | Python: DUT HDL parameters, matrix domain, and named presets. |
+| [simulation/run_test.py](https://github.com/yarko18/fpga-verification/blob/main/examples/adder_full/simulation/run_test.py) | Python: Project setup and runner. |
+| [simulation/test.py](https://github.com/yarko18/fpga-verification/blob/main/examples/adder_full/simulation/test.py) | Python: Cocotb tests and coverage sampling. |
+| [simulation/coverage.py](https://github.com/yarko18/fpga-verification/blob/main/examples/adder_full/simulation/coverage.py) | Python: Coverage setup, coverpoints, and their cross. |
+
+The shared configuration is:
 
 ```python
---8<-- "examples/adder_coverage/simulation/coverage.py"
+--8<-- "examples/adder_full/simulation/config.py"
 ```
 
-`AdderOperation` records the operands and width. `OperandSignCoverage`
-classifies each operand by its sign bit and crosses the two classifications.
+The runner receives `parameter_presets=PARAMETER_PRESETS`. It sends the
+selected width to HDL and to Python, where `load_test_config(TestConfig)`
+restores it for the tests.
 
-| Bin pair | Directed input in `test_random` |
+| Feature | What it does here |
 | --- | --- |
-| Positive, positive | `(1, 1)` |
-| Positive, negative | `(1, mask)` |
-| Negative, positive | `(mask, 1)` |
-| Negative, negative | `(mask, mask)` |
+| Parameter | `data_width` sets HDL `DATA_WIDTH`; the default is 8 bits. |
+| Preset | `4bit_adder` selects one four-bit run. |
+| Matrix | Repeats `test_random` for widths 2–15, declared by `@parameter_matrix`. |
+| Assertions | Check the sum and signed overflow on each operation. |
+| Coverage | Records positive/negative operand pairs: `++`, `+-`, `-+`, `--`. |
 
-The all-ones word `mask` represents −1 at the selected width.
-These four directed operations guarantee all four sign combinations are
-sampled if their checks pass. This does not cover every arithmetic boundary
-or every operand pair.
-
-To install the coverage extra, return from the simulation directory to the
-repository root, install it, and return:
+Matrix tests choose **which configurations to run**. Functional coverage
+records **which situations occurred inside those runs**. Four directed
+operand pairs cover the sign combinations; random operands add variety.
 
 ```bash
-cd ../../..
 python -m pip install -e ".[functional-coverage]"
-cd examples/adder_coverage/simulation
-python run_test.py --coverage --seed 12345
-```
-
-Without `--coverage`, the same assertions run and coverage collection is
-disabled. With it, `test_random` samples checked additions and calls
-`report_functional_coverage()`. The runner then checks the report.
-
-The runner-managed output is `logs/functional_coverage.xml`. Although the
-test passes an `adder_coverage.xml` fallback filename, the runner's configured
-report path takes precedence. A filtered `--test` run still reports coverage
-but defers suite-level thresholds.
-
-See [functional coverage](../concepts/coverage.md) for sessions, protocol
-observers, parameter coverage, and merged requirements.
-
-## 7. Let the matrix repeat the existing test
-
-From the same simulation directory:
-
-```bash
+cd examples/adder_full/simulation
+python run_test.py --test test_random --param-preset 4bit_adder --seed 12345
 python run_test.py --matrix --plan
 python run_test.py --matrix --coverage --seed 12345
 ```
 
-The plan currently contains **14 configurations and 19 test runs**:
-`test_random` runs at each width from 2 to 15, while the other five tests run
-once at the default width of 8. All six tests at width 8 share one build.
+The plan contains 14 configurations and 19 test runs: the random test at
+all 14 widths, plus five directed tests at the default width. `--plan`
+does not start a simulator. `--coverage` enables collection and report checks;
+assertions also run without it. Coverage requires Python 3.11 or newer.
 
-The decorator on `test_random` supplies the varying field and the
-`exhaustive()` strategy. The runner performs planning before simulation;
-the test function still executes normally inside each selected configuration.
+<!-- DIAGRAM: adder-timing — illustrate adder_full test_random:
+falling-edge input writes → rising-edge sampling → ReadOnly comparison →
+coverage sampling. Above the timing strip, show the host matrix repeating
+this test with a different DATA_WIDTH. -->
 
-Do not combine `--matrix` with `--param-preset`. One selects multiple
-configurations; the other selects a single named configuration.
-See [parameter matrices](../concepts/config-and-matrix.md) for larger domains,
-legality rules, parallel jobs, and failure artifacts.
+Continue with [parameter matrices](../concepts/config-and-matrix.md) and
+[functional coverage](../concepts/coverage.md) for the full configuration
+and reporting options.
 
-## 8. Continue with the next repository examples
+## 3. stream_fifo: vendor IP
 
-| Next example | What to learn next |
+`stream_fifo` wraps an Altera `scfifo` primitive with ready/valid interfaces.
+A word transfers when both signals are high at the clock edge. The tests
+check ordering, full/empty behavior, and pauses on either side.
+
+| File in `examples/stream_fifo/` | Responsibility |
 | --- | --- |
-| `examples/stream_fifo` | Accepted transfers, queue ordering, backpressure, and vendor simulation libraries. |
-| `examples/endianity_swap` | A video testbench with separate models, agents, a scoreboard, and pyuvm lifecycle. |
+| [src/stream_fifo.sv](https://github.com/yarko18/fpga-verification/blob/main/examples/stream_fifo/src/stream_fifo.sv) | HDL: Ready/valid streaming wrapper. |
+| [src/fifo.sv](https://github.com/yarko18/fpga-verification/blob/main/examples/stream_fifo/src/fifo.sv) | HDL: Vendor FIFO primitive and its parameters. |
+| [simulation/config.py](https://github.com/yarko18/fpga-verification/blob/main/examples/stream_fifo/simulation/config.py) | Python: FIFO depth, width, and presets. |
+| [simulation/run_test.py](https://github.com/yarko18/fpga-verification/blob/main/examples/stream_fifo/simulation/run_test.py) | Python: RTL runner and vendor library selection. |
+| [simulation/test.py](https://github.com/yarko18/fpga-verification/blob/main/examples/stream_fifo/simulation/test.py) | Python: Five FIFO tests and their shared setup helper. |
 
-The [example guide](../examples/index.md) gives their commands and prerequisites.
-The next chapter, [choose useful tests](../concepts/test-design.md), explains
-how to turn a design's contract into scenarios like the ones you just read.
+The runner still uses `run_rtl_test()`. Its new argument,
+`intel_libraries=("altera_mf",)`, supplies the primitive's simulation model
+from Quartus. See [model discovery](../how-to/runners.md#quartus-libraries-without-component-generation)
+if the installation is not found automatically.
+
+```bash
+cd examples/stream_fifo/simulation
+SIM=verilator python run_test.py --seed 12345
+SIM=questa python run_test.py --seed 12345
+```
+
+Both commands run the same RTL and cocotb tests.
+
+| Stage | Verilator | Questa |
+| --- | --- | --- |
+| Vendor models | Applies registered compatibility patches to local model copies. | Uses the original vendor models. |
+| Build and run | Compiles HDL into a C++ simulation executable. | Compiles HDL and starts `vsim`. |
+| Debug (`-g`) | Records a waveform trace. | Opens the simulator GUI. |
+
+<!-- DIAGRAM: fifo-simulator-paths — stream_fifo RTL + Quartus models split
+into two branches: local model copies → Verilator patches → compile/run;
+original models → Questa compile/run. Both branches use the same cocotb tests.
+Show the installed Quartus models outside the patched-copy box. Optional side
+note: compatible encrypted HDL can use Questa; patches do not decrypt HDL. -->
+
+This FIFO uses unencrypted models. For designs with compatible encrypted
+HDL, use Questa; Verilator patches address model compatibility, not encryption.
+
+## 4. stream_fifo_component: Platform Designer
+
+This separate project is a copy of `stream_fifo`. It adds a component
+description and switches to `run_component_test()`. The RTL, configuration,
+and five cocotb tests are the same, so this step focuses on generation.
+
+| File in `examples/stream_fifo_component/` | Responsibility |
+| --- | --- |
+| [src/stream_fifo_hw.tcl](https://github.com/yarko18/fpga-verification/blob/main/examples/stream_fifo_component/src/stream_fifo_hw.tcl) | Tcl: Platform Designer parameters, interfaces, and HDL file sets. |
+| [simulation/run_test.py](https://github.com/yarko18/fpga-verification/blob/main/examples/stream_fifo_component/simulation/run_test.py) | Python: Component generation and simulation runner. |
+| `src/*.sv`, `simulation/config.py`, `simulation/test.py` | Copies of the preceding example's RTL, configuration, and tests. |
+
+```python
+--8<-- "examples/stream_fifo_component/simulation/run_test.py"
+```
+
+| Argument | Purpose |
+| --- | --- |
+| `component_file` | Component description to generate. |
+| `hdl_toplevel` | Generated wrapper name, `stream_fifo_component`, distinct from the original `stream_fifo` module. |
+| `sources` | Source tree for component discovery and original HDL files. |
+| `project_directory` | Project context passed to Quartus generation. |
+| `parameter_presets` | Shared parameters for generation and Python tests. |
+
+Put Quartus `ip-make-ipx` and `ip-generate` on `PATH`, then run:
+
+```bash
+cd examples/stream_fifo_component/simulation
+SIM=verilator python run_test.py --seed 12345
+SIM=questa python run_test.py --param-preset custom1 --seed 12345
+```
+
+The runner generates the component's simulation files, adds Quartus models,
+and launches the selected simulator. The same model-patching step applies
+when using Verilator. Generation details are in `logs/ip_generate.log`.
+
+<!-- DIAGRAM: fifo-component-flow — stream_fifo_hw.tcl + configuration +
+source tree → ip-make-ipx / ip-generate → simulation HDL → model preparation
+and simulator branches from fifo-simulator-paths. Show cocotb tests joining
+at simulation, not at generation. -->
+
+See [generated components](../how-to/runners.md#generated-component) for
+retaining generated files and selecting extra libraries.
+
+## 5. endianity_swap: pyuvm and VIP
+
+The final example reverses symbols within each VIDEO payload beat and
+preserves CONTROL and USER packets. It adds pyuvm, which organizes the
+Python testbench into components with build, connection, and run phases.
+No SystemVerilog UVM background is required.
+
+| File in `examples/endianity_swap/` | Responsibility |
+| --- | --- |
+| [src/endianity_swap.sv](https://github.com/yarko18/fpga-verification/blob/main/examples/endianity_swap/src/endianity_swap.sv) | HDL: Streaming symbol transformation. |
+| [simulation/config.py](https://github.com/yarko18/fpga-verification/blob/main/examples/endianity_swap/simulation/config.py), [layout.py](https://github.com/yarko18/fpga-verification/blob/main/examples/endianity_swap/simulation/layout.py) | Python: Parameters and input/output video formats. |
+| [simulation/functional_model.py](https://github.com/yarko18/fpga-verification/blob/main/examples/endianity_swap/simulation/functional_model.py) | Python: Expected symbol transformation. |
+| [simulation/behavior_model.py](https://github.com/yarko18/fpga-verification/blob/main/examples/endianity_swap/simulation/behavior_model.py) | Python: Packet predictions and input policies. |
+| [simulation/scoreboard.py](https://github.com/yarko18/fpga-verification/blob/main/examples/endianity_swap/simulation/scoreboard.py) | Python: Ordered packet checking using `BaseVIPScoreboard`. |
+| [simulation/env.py](https://github.com/yarko18/fpga-verification/blob/main/examples/endianity_swap/simulation/env.py) | Python: Clock, reset, `VIPAgent`, and scoreboard connections. |
+| [simulation/test.py](https://github.com/yarko18/fpga-verification/blob/main/examples/endianity_swap/simulation/test.py) | Python: Packet scenarios and parameter matrices. |
+| [simulation/run_test.py](https://github.com/yarko18/fpga-verification/blob/main/examples/endianity_swap/simulation/run_test.py) | Python: RTL runner and presets. |
+
+Read `env.py` to see the connections: `VIPAgent` drives the DUT input and
+collects its output. Observed input packets reach the scoreboard through
+`source_analysis_port`; output packets arrive through `sink_analysis_port`.
+The scoreboard asks the behavior model for predictions and compares outputs
+against them in order.
+
+<!-- DIAGRAM: endianity-testbench — test → VIPAgent source → DUT → VIPAgent
+sink. Source observations → scoreboard input → behavior/functional models →
+expected queue; sink observations → scoreboard output → comparison. Enclose
+the agent and scoreboard in TestEnv; put run_rtl_test outside the simulator. -->
+
+```bash
+cd examples/endianity_swap/simulation
+python run_test.py --test PacketFlowTest --seed 12345
+python run_test.py --matrix --plan
+```
+
+The runner is still `run_rtl_test()`: pyuvm changes how Python tests are
+organized, while this DUT remains plain RTL. Continue with
+[testbench architecture](../concepts/architecture.md),
+[pyuvm](../concepts/pyuvm.md), and
+[VIP checking](../concepts/vip-verification.md) to understand each component.
