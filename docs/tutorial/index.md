@@ -15,7 +15,7 @@ add configuration, vendor models, and structured packet checking as you go.
 | [adder_full](#2-adder_full-parameters-matrix-and-coverage) | Parameters, matrix tests, and functional coverage. | `run_rtl_test()` |
 | [stream_fifo](#3-stream_fifo-vendor-ip) | Vendor IP models and streaming transfers. | `run_rtl_test()` |
 | [stream_fifo_component](#4-stream_fifo_component-platform-designer) | Platform Designer component generation. | `run_component_test()` |
-| [endianity_swap](#5-endianity_swap-pyuvm-and-vip) | pyuvm, a VIP agent, models, and a scoreboard. | `run_rtl_test()` |
+| [endianity_swap](#5-endianity_swap-pyuvm-and-vip) | pyuvm, a VIP agent, models, and a scoreboard. | `run_component_test()` |
 
 Follow [installation](../getting-started/install.md) first. Each command block
 below starts at the **repository root**. Use `SIM=verilator` or `SIM=questa`
@@ -126,6 +126,8 @@ and reporting options.
 A word transfers when both signals are high at the clock edge. The tests
 check ordering, full/empty behavior, and pauses on either side.
 
+![](../media/tutorial.drawio::Page-1)
+
 | File in `examples/stream_fifo/` | Responsibility |
 | --- | --- |
 | [src/stream_fifo.sv](https://github.com/yarko18/fpga-verification/blob/main/examples/stream_fifo/src/stream_fifo.sv) | HDL: Ready/valid streaming wrapper. |
@@ -153,12 +155,6 @@ Both commands run the same RTL and cocotb tests.
 | Build and run | Compiles HDL into a C++ simulation executable. | Compiles HDL and starts `vsim`. |
 | Debug (`-g`) | Records a waveform trace. | Opens the simulator GUI. |
 
-<!-- DIAGRAM: fifo-simulator-paths — stream_fifo RTL + Quartus models split
-into two branches: local model copies → Verilator patches → compile/run;
-original models → Questa compile/run. Both branches use the same cocotb tests.
-Show the installed Quartus models outside the patched-copy box. Optional side
-note: compatible encrypted HDL can use Questa; patches do not decrypt HDL. -->
-
 This FIFO uses unencrypted models. For designs with compatible encrypted
 HDL, use Questa; Verilator patches address model compatibility, not encryption.
 
@@ -167,6 +163,8 @@ HDL, use Questa; Verilator patches address model compatibility, not encryption.
 This separate project is a copy of `stream_fifo`. It adds a component
 description and switches to `run_component_test()`. The RTL, configuration,
 and five cocotb tests are the same, so this step focuses on generation.
+
+![](../media/tutorial.drawio::Page-2)
 
 | File in `examples/stream_fifo_component/` | Responsibility |
 | --- | --- |
@@ -211,18 +209,23 @@ retaining generated files and selecting extra libraries.
 The final example reverses symbols within each VIDEO payload beat and
 preserves CONTROL and USER packets. It adds pyuvm, which organizes the
 Python testbench into components with build, connection, and run phases.
-No SystemVerilog UVM background is required.
+No SystemVerilog UVM background is required. Like the preceding example,
+it uses `run_component_test()` and needs Quartus generation tools on `PATH`.
+
+![](../media/tutorial.drawio::Page-3)
+
 
 | File in `examples/endianity_swap/` | Responsibility |
 | --- | --- |
 | [src/endianity_swap.sv](https://github.com/yarko18/fpga-verification/blob/main/examples/endianity_swap/src/endianity_swap.sv) | HDL: Streaming symbol transformation. |
+| [src/endianity_swap_hw.tcl](https://github.com/yarko18/fpga-verification/blob/main/examples/endianity_swap/src/endianity_swap_hw.tcl) | Tcl: Parameters, clock/reset, packet-based Avalon-ST interfaces, and HDL file sets. |
 | [simulation/config.py](https://github.com/yarko18/fpga-verification/blob/main/examples/endianity_swap/simulation/config.py), [layout.py](https://github.com/yarko18/fpga-verification/blob/main/examples/endianity_swap/simulation/layout.py) | Python: Parameters and input/output video formats. |
 | [simulation/functional_model.py](https://github.com/yarko18/fpga-verification/blob/main/examples/endianity_swap/simulation/functional_model.py) | Python: Expected symbol transformation. |
 | [simulation/behavior_model.py](https://github.com/yarko18/fpga-verification/blob/main/examples/endianity_swap/simulation/behavior_model.py) | Python: Packet predictions and input policies. |
 | [simulation/scoreboard.py](https://github.com/yarko18/fpga-verification/blob/main/examples/endianity_swap/simulation/scoreboard.py) | Python: Ordered packet checking using `BaseVIPScoreboard`. |
 | [simulation/env.py](https://github.com/yarko18/fpga-verification/blob/main/examples/endianity_swap/simulation/env.py) | Python: Clock, reset, `VIPAgent`, and scoreboard connections. |
 | [simulation/test.py](https://github.com/yarko18/fpga-verification/blob/main/examples/endianity_swap/simulation/test.py) | Python: Packet scenarios and parameter matrices. |
-| [simulation/run_test.py](https://github.com/yarko18/fpga-verification/blob/main/examples/endianity_swap/simulation/run_test.py) | Python: RTL runner and presets. |
+| [simulation/run_test.py](https://github.com/yarko18/fpga-verification/blob/main/examples/endianity_swap/simulation/run_test.py) | Python: Component generation, simulation runner, and presets. |
 
 Read `env.py` to see the connections: `VIPAgent` drives the DUT input and
 collects its output. Observed input packets reach the scoreboard through
@@ -233,7 +236,8 @@ against them in order.
 <!-- DIAGRAM: endianity-testbench — test → VIPAgent source → DUT → VIPAgent
 sink. Source observations → scoreboard input → behavior/functional models →
 expected queue; sink observations → scoreboard output → comparison. Enclose
-the agent and scoreboard in TestEnv; put run_rtl_test outside the simulator. -->
+the agent and scoreboard in TestEnv; put run_component_test and Quartus
+generation outside the simulator. -->
 
 ```bash
 cd examples/endianity_swap/simulation
@@ -241,8 +245,10 @@ python run_test.py --test PacketFlowTest --seed 12345
 python run_test.py --matrix --plan
 ```
 
-The runner is still `run_rtl_test()`: pyuvm changes how Python tests are
-organized, while this DUT remains plain RTL. Continue with
+The standalone Tcl file packages the RTL without any external Tcl helpers.
+The runner generates `endianity_swap_component`, a wrapper around the original
+`endianity_swap` module. pyuvm organizes the tests inside the simulation.
+Continue with
 [testbench architecture](../concepts/architecture.md),
 [pyuvm](../concepts/pyuvm.md), and
 [VIP checking](../concepts/vip-verification.md) to understand each component.

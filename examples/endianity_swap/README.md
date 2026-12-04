@@ -5,9 +5,15 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 # Endianity swap
 
-The reference example of the full VIP methodology on a plain RTL block.
+The reference example of the full VIP methodology on a Platform Designer component.
 CONTROL and USER packets pass through unchanged; the valid symbols of every
 VIDEO payload beat are reversed.
+
+`src/endianity_swap_hw.tcl` is self-contained: it declares parameters,
+clock/reset, packet-based Avalon-ST interfaces, and HDL file sets.
+`run_component_test()` generates the `endianity_swap_component` wrapper
+around the original RTL and runs the pyuvm tests. Put Quartus `ip-make-ipx`
+and `ip-generate` on `PATH` before running the example.
 
 The simulation package follows the same three-layer contract as the real IP
 packages, in miniature:

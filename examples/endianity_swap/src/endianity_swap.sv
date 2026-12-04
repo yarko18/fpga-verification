@@ -68,12 +68,10 @@ module endianity_swap #(
         end
     endfunction
 
-    assign input_is_video_identifier =
-        din_startofpacket && (din_data[3:0] == 4'h0);
-    assign input_is_video_payload = video_packet_q && !din_startofpacket;
-    assign converted_data = input_is_video_payload
-        ? swap_valid_symbols(din_data, din_empty, din_endofpacket)
-        : din_data;
+    assign input_is_video_identifier    = din_startofpacket && (din_data[3:0] == 4'h0);
+    assign input_is_video_payload       = video_packet_q && !din_startofpacket;
+    assign converted_data               = input_is_video_payload ? swap_valid_symbols(din_data, din_empty, din_endofpacket)
+                                                                 : din_data;
 
     assign din_ready          = !valid_q || dout_ready;
     assign dout_data          = data_q;
@@ -87,8 +85,7 @@ module endianity_swap #(
             video_packet_q <= 1'b0;
         end else if (din_valid && din_ready) begin
             if (din_startofpacket) begin
-                video_packet_q <=
-                    input_is_video_identifier && !din_endofpacket;
+                video_packet_q <= input_is_video_identifier && !din_endofpacket;
             end else if (din_endofpacket) begin
                 video_packet_q <= 1'b0;
             end
