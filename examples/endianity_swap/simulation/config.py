@@ -34,6 +34,6 @@ PARAMETER_PRESETS = {
     "default": TestConfig(),
     "custom1": TestConfig(
         bits_per_symbol=4,
-        symbols_per_beat=4,
+         symbols_per_beat=4,
     ),
 }

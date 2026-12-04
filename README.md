@@ -15,6 +15,9 @@ tests. It also supports plain RTL simulation, pyuvm components, DMA modeling,
 performance measurements, and Quartus System Console access for
 hardware-in-the-loop verification.
 
+Hardware-in-the-loop support is under active development; its API and
+workflows may change in future releases.
+
 [Documentation](https://yarko18.github.io/fpga-verification/) ·
 [PyPI](https://pypi.org/project/fpga-verification/) ·
 [Start with the adder](examples/adder) ·

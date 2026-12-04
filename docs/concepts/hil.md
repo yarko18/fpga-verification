@@ -5,6 +5,10 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 # Hardware-in-the-loop
 
+!!! note "Active development"
+    Hardware-in-the-loop support is under active development. The API and
+    workflows may change in future releases.
+
 `IntelSystemConsoleSession` keeps one Quartus `system-console` process alive
 for repeated memory transfers and JTAG UART commands. It is suitable after a
 simulation-level contract already exists: the same Python data and reference

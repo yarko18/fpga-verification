@@ -123,6 +123,9 @@ Accessing a port whose corresponding bus was not supplied raises a `RuntimeError
 Connect ports in the environment's `connect_phase()` to exports owned by the
 scoreboard.
 
+![](../media/vip-verification.drawio::Page-1)
+
+
 ```python
 def connect_phase(self):
     if self.scoreboard.data_in_export is not None:
