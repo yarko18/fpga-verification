@@ -103,9 +103,10 @@ them with `python run_test.py --matrix`; see
 
 Start with the [book](docs/index.md) and its
 [first simulation](docs/getting-started/quickstart.md). The
-[worked tutorial](docs/tutorial/index.md) builds a small complete testbench
-without requiring UVM experience. Later chapters explain module connections,
-reference models, pyuvm, coverage, performance, and interface integrations.
+[tutorial](docs/tutorial/index.md) walks through the existing parameterized
+adder in `examples/`, without requiring UVM experience. Later chapters explain
+module connections, reference models, pyuvm, coverage, performance, and
+interface integrations.
 The [example guide](docs/examples/index.md) maps those chapters to runnable
 projects shipped in this repository.
 

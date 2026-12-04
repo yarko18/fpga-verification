@@ -52,7 +52,8 @@ width. `test_random` is width-aware across the declared 2–15-bit matrix.
 Select it when exploring a smaller preset without running those default-width
 demonstrations.
 
-Read the files in this order:
+Follow the [tutorial walkthrough](../tutorial/index.md) for a detailed reading
+of this example. For a quick orientation, inspect:
 
 | File | Question to answer |
 | --- | --- |

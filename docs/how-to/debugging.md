@@ -11,10 +11,11 @@ error, a timeout, and an output mismatch require different investigations.
 ## Keep a reproducible command
 
 Save the simulator, selected test, parameter configuration, and random seed.
-For an ordinary run, a rerun might be:
+For the parameterized adder, run this from
+`examples/adder_coverage/simulation/`:
 
 ```bash
-python run_test.py --test test_addition --param-preset wide --seed 12345
+python run_test.py --test test_random --param-preset 4bit_adder --seed 12345
 ```
 
 Use names actually declared by your project. For matrix failures, inspect

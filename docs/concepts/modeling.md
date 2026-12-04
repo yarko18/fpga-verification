@@ -22,7 +22,8 @@ classes; the library does not require a model base class.
 | What does reset do? | Nothing to a pure function. | Restores state according to the design contract. |
 | How can it be tested? | Ordinary Python assertions. | Ordinary Python sequences of method calls. |
 
-For a stateless adder, the tutorial's `predict_add()` is enough.
+For a stateless adder, a short calculation inside the test is enough, as in
+the [repository walkthrough](../tutorial/index.md).
 For a configurable transform, keep the arithmetic in a function and the
 accepted coefficient settings in a small behavior object.
 

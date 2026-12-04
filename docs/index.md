@@ -56,17 +56,17 @@ not prerequisites for learning the core workflow.
 1. [Understand what a test proves](concepts/big-picture.md).
 2. [Install the tools](getting-started/install.md) and
    [run the first example](getting-started/quickstart.md).
-3. [Build a complete testbench](tutorial/index.md), including a reference
-   calculation, reset, reproducible inputs, and checks.
+3. [Walk through the parameterized adder](tutorial/index.md) in `examples/`
+   to understand configuration, checks, coverage, and matrix runs.
 4. Learn how to [separate responsibilities](concepts/architecture.md) as the
    design grows.
 5. Add [parameter exploration](concepts/config-and-matrix.md),
    [coverage](concepts/coverage.md), and [performance checks](concepts/performance.md).
 
-Code labelled with a filename in the worked tutorial forms a complete project.
-Other chapters include smaller fragments and state the surrounding objects
-they need. The [example guide](examples/index.md) points to complete runnable
-projects in the repository.
+The tutorial explains the runnable projects in `examples/` and includes code
+directly from their source files. Other chapters use smaller fragments and
+state the surrounding objects they need. The [example guide](examples/index.md)
+maps the repository projects to the topics they demonstrate.
 
 ## Find a particular answer
 

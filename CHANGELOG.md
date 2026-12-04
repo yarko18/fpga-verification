@@ -5,7 +5,7 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 # Changelog
 
-## unreleased
+## 1.4.0 - 04/12/2026
 
 - Removed the vendor-specific default paths from `run_component_test`:
   `sources`, `project_directory` and `python_paths` are now required, so the

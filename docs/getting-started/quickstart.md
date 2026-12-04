@@ -74,4 +74,5 @@ To inspect waves, run `python run_test.py -g`. Verilator enables tracing;
 Questa opens an interactive session. For import, build, and timeout problems,
 see [failure diagnosis](../how-to/debugging.md).
 
-Next: [build your own complete testbench](../tutorial/index.md).
+Next: [walk through the existing parameterized adder](../tutorial/index.md)
+to see how configuration, coverage, and a matrix extend this first example.

@@ -33,9 +33,9 @@ A **preset** names one resolved configuration. A **matrix** chooses several
 configurations and schedules tests for each. A matrix does not write runtime
 registers for you.
 
-The [worked tutorial](../tutorial/index.md) starts with one `data_width`
-field, one preset, and three matrix widths. The declarations later in this
-chapter illustrate a generic converter with several interacting dimensions;
+The [repository walkthrough](../tutorial/index.md) follows the existing adder
+example: one `data_width` field, named presets, and matrix widths 2 through 15.
+The declarations later in this chapter illustrate a generic converter with several interacting dimensions;
 copy the pattern, not its particular domain, into your own configuration.
 
 <!-- DIAGRAM: matrix-workflow — parameter domains and legality produce selected

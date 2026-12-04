@@ -6,8 +6,8 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 # Working on the book
 
 The published documentation is organized as a learning path: first simulation,
-a worked testbench, architecture, broader verification, interface integrations,
-and generic case studies. API pages provide lookup material after the concepts.
+a repository example walkthrough, architecture, broader verification, interface
+integrations, and generic case studies. API pages provide lookup material after the concepts.
 
 Edit [navigation.md](navigation.md) to change the reading order. Keep the first
 chapters usable without prior SystemVerilog UVM knowledge. Introduce jargon
@@ -36,11 +36,12 @@ examples or prove their behavior.
 
 ## Keep examples reviewable
 
-- Label complete tutorial files with their filenames.
+- Base tutorials on the existing `examples/` projects and identify their files.
 - State the assumed surrounding objects for fragments.
-- Use source snippets for unchanged repository code so copies do not drift.
+- Include repository code through source snippets; avoid a second implementation
+  with different test names, presets, or configuration domains.
 - Validate standalone arithmetic examples with ordinary Python.
-- Extract and run the worked tutorial when changing its code.
+- Validate tutorial commands against the referenced repository example.
 - Keep external component project names and dependencies out of the book.
 
 The documentation describes library interfaces and generic contracts. It does

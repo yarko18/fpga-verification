@@ -113,6 +113,6 @@ async def run_phase(self):
 - Test names describe contracts: reset, boundaries, concurrency and timing.
 - The runner contains no stimulus or expected-result calculation.
 
-The [worked tutorial](../tutorial/index.md) deliberately starts with fewer
-files. Add these boundaries as their responsibilities become useful. The
+The [repository walkthrough](../tutorial/index.md) explains the smaller
+`examples/adder_coverage` testbench. Add these boundaries as their responsibilities become useful. The
 [module map](architecture.md) shows how the library packages support them.

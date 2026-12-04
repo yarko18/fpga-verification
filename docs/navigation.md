@@ -5,8 +5,8 @@
     - [What verification does](concepts/big-picture.md)
     - [Install the tools](getting-started/install.md)
     - [Run and understand a simulation](getting-started/quickstart.md)
-- Part 2 — Build a testbench
-    - [A complete worked example](tutorial/index.md)
+- Part 2 — Understand a testbench
+    - [Walk through the parameterized adder](tutorial/index.md)
     - [Choose useful tests](concepts/test-design.md)
     - [Find and reproduce failures](how-to/debugging.md)
 - Part 3 — Organize a growing project

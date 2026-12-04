@@ -3,274 +3,246 @@ Copyright 2026 Yaroslav Mariukha
 SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 -->
 
-# Build a complete testbench
+# Understand an existing testbench
 
-This tutorial builds a small project you can run and change. The DUT is a
-parameterized registered adder. We will separate the arithmetic model from
-simulation timing, share one configuration between Python and HDL, and run
-the same test at several widths.
+This tutorial walks through `examples/adder_coverage`, a complete testbench
+already included in the repository. Open its files alongside this chapter
+and run the commands in that directory.
 
-Read the [quickstart](../getting-started/quickstart.md) first. Use an activated
-environment with the package and Verilator installed. No Quartus installation
-or pyuvm knowledge is needed.
+The [quickstart](../getting-started/quickstart.md) uses `examples/adder` to
+introduce a plain cocotb test and the simulation runner. This example adds
+shared configuration, parameter presets, a matrix, and functional coverage
+to the same small arithmetic problem. Those features are easier to inspect
+here before applying them to streaming and video designs.
 
-## 1. State the contract
+Use an activated Python environment with the library and an HDL simulator
+installed. No Quartus installation or pyuvm knowledge is needed for this
+example. Coverage requires the optional extra and Python 3.11 or newer.
 
-On every rising edge outside reset, the DUT samples `a` and `b`.
-It produces their sum modulo `2**DATA_WIDTH` and a signed-overflow flag.
-The active-low reset clears both outputs. A width must be at least two bits.
+## 1. Find the existing files
 
-Signed overflow is different from an unsigned carry: adding two positive
-signed values can produce a negative signed result even without a carry
-beyond the word width.
+From the repository root:
 
-## 2. Create the project
+```bash
+cd examples/adder_coverage/simulation
+SIM=verilator python run_test.py --seed 12345
+```
 
-Create these files in a new directory. All file contents are given below.
+This runs the six tests with the default eight-bit configuration.
+Use `SIM=questa` to select Questa instead. Commands below run from the same
+simulation directory unless stated otherwise.
 
 ```text
-adder_lab/
+examples/adder_coverage/
   src/
     adder.sv
   simulation/
+    __init__.py
     config.py
-    functional_model.py
-    test_adder.py
+    coverage.py
     run_test.py
+    test.py
 ```
 
-This small project uses local Python modules. A package hierarchy becomes
-useful when several testbench families share code.
+| File | Responsibility |
+| --- | --- |
+| [src/adder.sv](https://github.com/yarko18/fpga-verification/blob/main/examples/adder_coverage/src/adder.sv) | HDL: Implementation of N-bit adder with overflow detection. |
+| [simulation/config.py](https://github.com/yarko18/fpga-verification/blob/main/examples/adder_coverage/simulation/config.py) | Python: DUT HDL parameters, matrix domain, and named presets. |
+| [simulation/run_test.py](https://github.com/yarko18/fpga-verification/blob/main/examples/adder_coverage/simulation/run_test.py) | Python: Project setup and runner. |
+| [simulation/test.py](https://github.com/yarko18/fpga-verification/blob/main/examples/adder_coverage/simulation/test.py) | Python: Cocotb tests and coverage sampling. |
+| [simulation/coverage.py](https://github.com/yarko18/fpga-verification/blob/main/examples/adder_coverage/simulation/coverage.py) | Python: Coverage setup, coverpoints and their cross. |
 
-### `src/adder.sv`
+The source blocks below are included directly from these repository files.
+The arithmetic prediction is short enough to live inside `test.py`;
+this example does not need a separate model or environment class.
 
-The RTL below is included directly from the repository's parameterized example.
+## 2. Read the hardware contract
 
-```systemverilog
---8<-- "examples/adder_coverage/src/adder.sv"
-```
+Open `src/adder.sv`. On every rising edge outside reset, the DUT samples
+`a` and `b`, then computes their `sum` and a signed-`overflow` flag.
+The active-low reset clears both outputs. A width must be at least 2 bits.
 
-### `simulation/config.py`
+The stored sum has `DATA_WIDTH` bits. Signed overflow means that two operands
+of the same sign produced a result of the opposite sign. It differs from an
+unsigned carry.
 
-`ComponentConfig` carries values to both the host runner and the Python
-test inside simulation. `hdl_parameter` marks the field that must also reach
-HDL elaboration. The frozen dataclass prevents accidental changes after resolution.
+| Eight-bit operands | Stored sum | Signed overflow |
+| --- | --- | --- |
+| 3 and 4 | 7 | No. |
+| 127 and 1 | 128, representing −128 | Yes. |
+| 255, representing −1, and 1 | 0 | No. |
+
+These observations are the contract the Python tests check.
+
+## 3. Follow the configuration into HDL and Python
+
+The complete `simulation/config.py` is:
 
 ```python
-from dataclasses import dataclass
-
-from fpga_verification.sim import ComponentConfig, hdl_parameter
-
-
-@dataclass(frozen=True)
-class TestConfig(ComponentConfig):
-    data_width: int = hdl_parameter(
-        8, name="DATA_WIDTH", values=(4, 8, 12),
-    )
-
-    def __post_init__(self):
-        if self.data_width < 2:
-            raise ValueError("data_width must be at least 2")
-
-
-PARAMETER_PRESETS = {
-    "default": TestConfig,
-    "wide": lambda: TestConfig(data_width=12),
-}
+--8<-- "examples/adder_coverage/simulation/config.py"
 ```
 
-The `values` tuple describes the configurations to explore later. It does
-not change an ordinary run. Presets are named choices for individual runs.
+| Declaration | Meaning |
+| --- | --- |
+| `ComponentConfig` | Shared configuration that the runner transports to the simulator test. |
+| `hdl_parameter(8, name="DATA_WIDTH", ...)` | Default Python value and the corresponding HDL parameter name. |
+| `values=range(2, 16)` | Matrix domain: widths 2 through 15, inclusive. |
+| `__post_init__()` | Validation used when constructing a resolved configuration. |
+| `PARAMETER_PRESETS` | Named choices for ordinary single-configuration runs. |
 
-### `simulation/functional_model.py`
+A default value, a preset, and a matrix domain serve different purposes.
+Defining the domain does not make an ordinary run explore every width.
 
-A reference model expresses the contract without simulator handles or clocks.
-Here we calculate signed overflow by checking the mathematical result against
-the signed range, independently of the RTL's sign-bit expression.
+The test restores the runner's configuration with
+`load_test_config(TestConfig)`. It should not construct a fresh default
+configuration: that would disagree with HDL when a different preset is selected.
+
+## 4. Read the runner as the project description
+
+The complete `simulation/run_test.py` is:
 
 ```python
-def predict_add(a, b, width):
-    if width < 2:
-        raise ValueError("width must be at least 2")
-    modulus = 1 << width
-    if not (0 <= a < modulus and 0 <= b < modulus):
-        raise ValueError("operands must be raw words of the selected width")
-
-    sign_bit = 1 << (width - 1)
-    signed_a = a - modulus if a & sign_bit else a
-    signed_b = b - modulus if b & sign_bit else b
-    signed_sum = signed_a + signed_b
-    overflow = not (-sign_bit <= signed_sum < sign_bit)
-    return (a + b) & (modulus - 1), overflow
-
-
-assert predict_add(10, 11, 8) == (21, False)
-assert predict_add(127, 1, 8) == (128, True)
-assert predict_add(255, 1, 8) == (0, False)
+--8<-- "examples/adder_coverage/simulation/run_test.py"
 ```
 
-You can run this file with ordinary Python. Those three assertions check
-ordinary addition, positive overflow, and `-1 + 1`.
+| Argument | What it connects |
+| --- | --- |
+| `project_root=PROJECT_ROOT` | Relative paths to this simulation directory. |
+| `sources=("../src",)` | The HDL compiler to the example's RTL. |
+| `hdl_toplevel="adder"` | The simulator to the top-level HDL module. |
+| `test_module="simulation.test"` | cocotb to the Python tests. |
+| `python_paths=("..",)` | Python imports to the directory containing the `simulation` package. |
+| `parameter_presets=PARAMETER_PRESETS` | The selected configuration to both HDL and Python. |
 
-### `simulation/test_adder.py`
+Unlike the plain adder's single test module, this example uses a Python package:
+`test.py` imports `.config` and `.coverage`. That explains the combination
+of `test_module="simulation.test"` and `python_paths=("..",)`.
 
-The test owns simulation timing. It restores the configuration supplied by
-the runner and uses it to choose valid operands at every width.
+The runner prepares and launches the simulation. The test module supplies
+stimulus and checks.
 
-```python
-from random import Random
+## 5. Follow the tests from simple to general
 
-import cocotb
-from cocotb.clock import Clock
-from cocotb.triggers import ClockCycles, FallingEdge, ReadOnly, RisingEdge
+Open `simulation/test.py` and read the functions in file order.
 
-from fpga_verification.sim import (
-    exhaustive, load_test_config, parameter_matrix,
-)
-from config import TestConfig
-from functional_model import predict_add
+| Test | What to inspect |
+| --- | --- |
+| `test_portA` | Drive one operand while the other is zero. |
+| `test_portB` | Check the other operand independently. |
+| `test_portsAB` | Check both operands together. |
+| `test_overflow` | Derive the signed limit from the resolved width. |
+| `test_reset` | Check output clearing after arithmetic activity. |
+| `test_random` | Combine width-aware inputs, reproducible randomness, assertions, matrix metadata, and optional coverage. |
 
+The early directed examples use fixed small operands. Only `test_random`
+is decorated to explore the full width domain; the other tests run once at
+the default configuration during a matrix invocation.
 
-@parameter_matrix(vary=("data_width",), strategy=exhaustive())
-@cocotb.test()
-async def test_addition(dut):
-    cfg = load_test_config(TestConfig)
-    width = cfg.data_width
-    assert len(dut.a) == width
-    mask = (1 << width) - 1
-    sign_bit = 1 << (width - 1)
-    rng = Random(cocotb.RANDOM_SEED)
+Read `test_random` in this order:
 
-    dut.reset_n.value = 0
-    dut.a.value = 0
-    dut.b.value = 0
-    clock_task = cocotb.start_soon(
-        Clock(dut.clk, 10, unit="ns").start(start_high=False)
-    )
-    try:
-        await ClockCycles(dut.clk, 2)
-        await ReadOnly()
-        assert int(dut.sum.value) == 0
-        assert int(dut.overflow.value) == 0
+| Step | Code to locate | Purpose |
+| --- | --- | --- |
+| Resolve values | `load_test_config()`, `mask`, `sign_bit` | Match the elaborated HDL width. |
+| Choose randomness | `Random(cocotb.RANDOM_SEED)` | Reproduce stimulus with the runner's seed. |
+| Initialize | Clock creation and active-low reset | Put the DUT into a known state. |
+| Choose operands | Four directed pairs, then twenty random pairs | Exercise every operand-sign pair before adding variety. |
+| Drive | `await FallingEdge(dut.clk)` | Change inputs before the sampling edge. |
+| Observe | `RisingEdge()`, then `ReadOnly()` | Read settled registered outputs. |
+| Predict and compare | `expected_sum`, `expected_overflow`, assertions | Check the arithmetic contract. |
+| Sample coverage | `coverage.write(...)` | Count the checked operation when coverage is enabled. |
+| Clean up | `clock_task.cancel()` in `finally` | Stop the clock even after an assertion fails. |
 
-        await FallingEdge(dut.clk)
-        dut.reset_n.value = 1
-        cases = [
-            (0, 0),
-            (sign_bit - 1, 1),
-            (sign_bit, mask),
-            (mask, 1),
-            (mask, mask),
-        ]
-        cases.extend(
-            (rng.randrange(mask + 1), rng.randrange(mask + 1))
-            for _ in range(50)
-        )
-        for index, (a, b) in enumerate(cases):
-            await FallingEdge(dut.clk)
-            dut.a.value = a
-            dut.b.value = b
-            expected = predict_add(a, b, width)
+<!-- DIAGRAM: adder-timing — illustrate test_random from
+examples/adder_coverage/simulation/test.py: falling-edge input writes,
+rising-edge sampling, ReadOnly comparison, and subsequent coverage sampling. -->
 
-            await RisingEdge(dut.clk)
-            await ReadOnly()
-            observed = (
-                int(dut.sum.value),
-                bool(int(dut.overflow.value)),
-            )
-            assert observed == expected, (
-                f"case={index}, width={width}, a={a}, b={b}, "
-                f"expected={expected}, observed={observed}"
-            )
+This DUT has no handshake: every rising edge outside reset samples inputs.
+A streaming test instead needs to identify
+[accepted transfers](../concepts/checking.md).
 
-        # Reset after real activity as well as at startup.
-        await FallingEdge(dut.clk)
-        dut.reset_n.value = 0
-        await RisingEdge(dut.clk)
-        await ReadOnly()
-        assert int(dut.sum.value) == 0
-        assert int(dut.overflow.value) == 0
-    finally:
-        clock_task.cancel()
-```
-
-The `@cocotb.test()` decorator makes the coroutine discoverable. The
-`@parameter_matrix` decorator adds exploration metadata; it is inactive in
-an ordinary run. Decorator order matters: put matrix metadata above the
-cocotb decorator as shown.
-
-<!-- DIAGRAM: adder-timing — mark input writes at falling edges, sampling at
-rising edges, and output comparison in ReadOnly; include active-low reset. -->
-
-A passing comparison checks one sampled addition. This DUT has no handshake,
-so every rising edge outside reset samples inputs. For a streaming interface,
-[observe accepted transfers](../concepts/checking.md) before predicting results.
-
-### `simulation/run_test.py`
-
-The runner chooses the files and top-level names. It does not generate stimulus.
-
-```python
-from pathlib import Path
-
-from fpga_verification.sim.runners import run_rtl_test
-from config import PARAMETER_PRESETS
-
-
-if __name__ == "__main__":
-    run_rtl_test(
-        project_root=Path(__file__).resolve().parent,
-        sources=("../src",),
-        python_paths=(".",),
-        hdl_toplevel="adder",
-        test_module="test_adder",
-        parameter_presets=PARAMETER_PRESETS,
-    )
-```
-
-## 3. Run one configuration
-
-From `adder_lab/`:
+Run the same test at a different width:
 
 ```bash
-cd simulation
-python functional_model.py
-SIM=verilator python run_test.py --seed 12345
-python run_test.py --param-preset wide --seed 12345
+python run_test.py --test test_random --param-preset 4bit_adder --seed 12345
 ```
 
-The first simulation uses eight-bit operands. The preset run uses twelve bits.
-Both Python and HDL receive the same resolved width. Do not construct a fresh
-default `TestConfig()` inside the test: that would silently disagree with
-the preset.
+The preset changes both HDL and Python to four bits. The seed repeats the
+random choices for that configuration; changing width changes the operand range.
 
-The test checks startup reset, five directed additions, fifty seeded random
-additions, and reset after activity. It does not prove asynchronous reset
-timing between edges or every possible operand pair.
+## 6. See what coverage measures
 
-## 4. Explore all declared widths
+Open `simulation/coverage.py`:
 
-From the same directory:
+```python
+--8<-- "examples/adder_coverage/simulation/coverage.py"
+```
+
+`AdderOperation` records the operands and width. `OperandSignCoverage`
+classifies each operand by its sign bit and crosses the two classifications.
+
+| Bin pair | Directed input in `test_random` |
+| --- | --- |
+| Positive, positive | `(1, 1)` |
+| Positive, negative | `(1, mask)` |
+| Negative, positive | `(mask, 1)` |
+| Negative, negative | `(mask, mask)` |
+
+The all-ones word `mask` represents −1 at the selected width.
+These four directed operations guarantee all four sign combinations are
+sampled if their checks pass. This does not cover every arithmetic boundary
+or every operand pair.
+
+To install the coverage extra, return from the simulation directory to the
+repository root, install it, and return:
+
+```bash
+cd ../../..
+python -m pip install -e ".[functional-coverage]"
+cd examples/adder_coverage/simulation
+python run_test.py --coverage --seed 12345
+```
+
+Without `--coverage`, the same assertions run and coverage collection is
+disabled. With it, `test_random` samples checked additions and calls
+`report_functional_coverage()`. The runner then checks the report.
+
+The runner-managed output is `logs/functional_coverage.xml`. Although the
+test passes an `adder_coverage.xml` fallback filename, the runner's configured
+report path takes precedence. A filtered `--test` run still reports coverage
+but defers suite-level thresholds.
+
+See [functional coverage](../concepts/coverage.md) for sessions, protocol
+observers, parameter coverage, and merged requirements.
+
+## 7. Let the matrix repeat the existing test
+
+From the same simulation directory:
 
 ```bash
 python run_test.py --matrix --plan
-python run_test.py --matrix --seed 12345
+python run_test.py --matrix --coverage --seed 12345
 ```
 
-The plan selects three configurations: four, eight, and twelve bits.
-Each requires a separate HDL build. Do not combine `--matrix` with
-`--param-preset`; the matrix already chooses the configurations.
+The plan currently contains **14 configurations and 19 test runs**:
+`test_random` runs at each width from 2 to 15, while the other five tests run
+once at the default width of 8. All six tests at width 8 share one build.
 
-See [parameter matrices](../concepts/config-and-matrix.md) for legality rules,
-larger domains, parallel workers, and saved results.
+The decorator on `test_random` supplies the varying field and the
+`exhaustive()` strategy. The runner performs planning before simulation;
+the test function still executes normally inside each selected configuration.
 
-## 5. Extend the test deliberately
+Do not combine `--matrix` with `--param-preset`. One selects multiple
+configurations; the other selects a single named configuration.
+See [parameter matrices](../concepts/config-and-matrix.md) for larger domains,
+legality rules, parallel jobs, and failure artifacts.
 
-Add a separate reset-release test that proves useful work resumes after reset.
-Then add cases around both signed limits. Keep these cases width-aware.
+## 8. Continue with the next repository examples
 
-For coverage, work through the repository's
-[parameterized adder example](../examples/index.md#configuration-and-coverage).
-For more architecture, continue with
-[choosing useful tests](../concepts/test-design.md) and
-[separating responsibilities](../concepts/architecture.md).
+| Next example | What to learn next |
+| --- | --- |
+| `examples/stream_fifo` | Accepted transfers, queue ordering, backpressure, and vendor simulation libraries. |
+| `examples/endianity_swap` | A video testbench with separate models, agents, a scoreboard, and pyuvm lifecycle. |
+
+The [example guide](../examples/index.md) gives their commands and prerequisites.
+The next chapter, [choose useful tests](../concepts/test-design.md), explains
+how to turn a design's contract into scenarios like the ones you just read.
