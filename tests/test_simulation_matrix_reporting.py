@@ -4,6 +4,8 @@
 import json
 from dataclasses import dataclass
 
+import pytest
+
 from fpga_verification.sim import ComponentConfig, hdl_parameter
 from fpga_verification.sim._matrix_planning import (
     MatrixStatus,
@@ -77,13 +79,15 @@ def test_summary_reports_test_totals_and_failed_configuration(capsys):
     assert "width=8" in output
 
 
+@pytest.mark.parametrize("simulator", ["verilator", "questa"])
 def test_summary_reports_the_random_seed_of_a_failed_configuration(
-    tmp_path, capsys
+    tmp_path, capsys, simulator
 ):
     plan = _failed_plan()
     failure_dir = tmp_path / "logs" / "matrix_failures" / "12345678"
-    failure_dir.mkdir(parents=True)
-    (failure_dir / "results.xml").write_text(
+    build_dir = failure_dir / f"sim_build_{simulator}"
+    build_dir.mkdir(parents=True)
+    (build_dir / "results.xml").write_text(
         '<?xml version="1.0"?>\n'
         "<testsuites>\n"
         '  <testsuite name="all">\n'
@@ -93,7 +97,12 @@ def test_summary_reports_the_random_seed_of_a_failed_configuration(
         encoding="utf-8",
     )
 
-    print_summary(plan, elapsed=1.25, project_root=tmp_path)
+    print_summary(
+        plan,
+        elapsed=1.25,
+        project_root=tmp_path,
+        simulator=simulator,
+    )
 
     output = capsys.readouterr().out
     assert (

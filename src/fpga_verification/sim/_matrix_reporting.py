@@ -68,6 +68,7 @@ def print_summary(
     elapsed: float,
     *,
     project_root: Path | None = None,
+    simulator: str = "verilator",
 ) -> None:
     """Print aggregated test results and details for failed configurations."""
     totals = _result_summary(plan)
@@ -123,6 +124,7 @@ def print_summary(
                 results_xml = (
                     Path(project_root)
                     / Path(job.log_path).parent
+                    / f"sim_build_{simulator}"
                     / "results.xml"
                 )
                 seed = read_results_random_seed(results_xml)
