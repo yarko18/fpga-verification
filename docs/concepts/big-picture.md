@@ -13,8 +13,11 @@ For a registered adder, the contract might say: after a rising clock edge,
 the output contains the sum of the two inputs, limited to the output width.
 Reset clears the output. Signed overflow is reported separately.
 
-That short description already suggests three questions: is the arithmetic
-correct, does it appear at the right time, and does reset work?
+That short description already suggests three questions:
+
+1. Is the arithmetic correct?
+2. Does it appear at the right time?
+3. Does reset work?
 
 ## The four jobs in a test
 
@@ -29,14 +32,7 @@ Together, the Python code and its helpers form a **testbench**. A small
 testbench can be one function. A large one performs the same four jobs using
 separate objects.
 
-```text
-chosen inputs ─────> DUT ─────> observed output
-      |                              |
-      +──> reference calculation ──> comparison
-```
-
-<!-- DIAGRAM: verification-loop — show the same accepted input feeding the DUT
-and reference model, with the two results meeting at a comparison. -->
+![](../media/big-picture.drawio::Page-1)
 
 ## Simulation time and Python time
 
@@ -63,6 +59,8 @@ traffic can make the reference model get ahead of the DUT.
 
 ## Three different kinds of evidence
 
+![](../media/big-picture.drawio::Page-2)
+
 An **assertion** checks a requirement. **Coverage** records which intended
 scenarios occurred. A **performance measurement** quantifies time or rate.
 They complement each other: a fast design can return incorrect values, and
@@ -71,5 +69,6 @@ a passing test can leave important conditions untested.
 Start with directed inputs whose answers you can calculate by hand. Add
 boundaries, reset, concurrent activity, and then reproducible random traffic.
 The [test design chapter](test-design.md) develops this progression.
+
 
 Next: [install the tools](../getting-started/install.md).
