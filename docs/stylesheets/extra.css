@@ -9,3 +9,13 @@
 .wavedrom svg {
   display: block;
 }
+
+.documentation-version {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.7rem;
+}
+
+.documentation-source-version {
+  font-size: 0.55rem;
+  font-weight: normal;
+}

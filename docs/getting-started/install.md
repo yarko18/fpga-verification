@@ -75,8 +75,8 @@ python -m pytest -q
 ./docs/mkdoc.sh build
 ```
 
-The documentation command builds the site with MkDocs strict mode. Set
-`FPGA_DOCS_PYTHON` when `python3.12` is not the desired interpreter:
+The documentation command builds the site with MkDocs strict mode using
+Python 3.11 or newer. Set `FPGA_DOCS_PYTHON` to override the default `python3.12`:
 
 ```bash
 FPGA_DOCS_PYTHON=python3 ./docs/mkdoc.sh build

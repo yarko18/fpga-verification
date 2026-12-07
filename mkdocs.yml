@@ -11,9 +11,11 @@ exclude_docs: |
   diagram-plan.md
   **/*.drawio
   hooks/**
+  overrides/**
 
 theme:
   name: material
+  custom_dir: docs/overrides
   palette:
     - scheme: default
       primary: indigo
@@ -41,6 +43,7 @@ plugins:
 
 hooks:
   - docs/hooks/drawio.py
+  - docs/hooks/version.py
 
 markdown_extensions:
   - admonition
@@ -63,3 +66,5 @@ extra_css:
 watch:
   - src
   - examples
+  - pyproject.toml
+  - CHANGELOG.md

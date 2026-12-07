@@ -23,15 +23,26 @@ From the repository root:
 ./docs/mkdoc.sh build
 ```
 
-The build uses MkDocs strict mode. Set `FPGA_DOCS_PYTHON` to choose another
-supported interpreter, for example:
+The build uses MkDocs strict mode and defaults to Python 3.12. Set
+`FPGA_DOCS_PYTHON` to choose another interpreter (Python 3.11 or newer), for example:
 
 ```bash
 FPGA_DOCS_PYTHON=python3 ./docs/mkdoc.sh build
 ```
 
-CI builds the documentation and publishes main-branch changes through GitHub
-Pages. A strict build checks rendering and links; it does not execute Python
+CI builds and publishes documentation on pushes to `main` that change the
+docs, API sources, examples, changelog, package metadata, or documentation
+configuration. Release tags such as `v1.4.0` also build and publish, regardless
+of changed paths. Pull requests build without publishing. To rebuild an
+existing branch or tag, use **Actions → Documentation → Run workflow**.
+
+Every page shows the package version from `pyproject.toml` and the build ref:
+`v1.4.0` for that release tag, `v1.4.0 (main)` for the branch, or
+`v1.4.0 (local)` for a local build. A release tag must match the package version.
+The repository link does not fetch the latest GitHub Release as a version label.
+Each deployment replaces the current site; historical versions are not archived.
+
+A strict build checks rendering and links; it does not execute Python
 examples or prove their behavior.
 
 ## Keep examples reviewable

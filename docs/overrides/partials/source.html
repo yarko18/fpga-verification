@@ -1,0 +1,15 @@
+{#
+Copyright 2026 Yaroslav Mariukha
+SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
+#}
+{# Keep the repository link static: GitHub's latest release is not the docs version. #}
+<a href="{{ config.repo_url | e }}" title="{{ lang.t('source') }}" class="md-source">
+  <div class="md-source__icon md-icon">
+    {% set icon = config.theme.icon.repo or "fontawesome/brands/git-alt" %}
+    {% include ".icons/" ~ icon ~ ".svg" %}
+  </div>
+  <div class="md-source__repository">
+    {{ config.repo_name | e }}
+    <div class="documentation-source-version">{{ config.extra.documentation_version | e }}</div>
+  </div>
+</a>

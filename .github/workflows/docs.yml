@@ -4,21 +4,32 @@
 name: Documentation
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
     paths:
       - "docs/**"
+      - "src/**"
+      - "examples/**"
+      - "CHANGELOG.md"
+      - "pyproject.toml"
       - "mkdocs.yml"
       - ".github/workflows/docs.yml"
   pull_request:
     paths:
       - "docs/**"
+      - "src/**"
+      - "examples/**"
+      - "CHANGELOG.md"
+      - "pyproject.toml"
       - "mkdocs.yml"
       - ".github/workflows/docs.yml"
 
 concurrency:
-  group: documentation-${{ github.ref }}
+  group: documentation-${{ github.event_name == 'pull_request' && github.ref || 'publish' }}
   cancel-in-progress: true
 
 permissions:
@@ -43,14 +54,14 @@ jobs:
       - name: Build documentation site
         run: python -m mkdocs build --strict
       - name: Upload GitHub Pages artifact
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         uses: actions/upload-pages-artifact@v4
         with:
           path: site
 
   publish-documentation:
     name: Publish documentation
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     needs: build-documentation
     runs-on: ubuntu-latest
     concurrency:
