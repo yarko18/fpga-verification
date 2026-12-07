@@ -393,9 +393,10 @@ class SimulationRunnerDefaultTests(unittest.TestCase):
         }
 
         for missing in ("sources", "python_paths"):
+            # CPython and compiled Cython wheels word this error differently.
             with self.assertRaisesRegex(
                 TypeError,
-                f"missing 1 required keyword-only argument: '{missing}'",
+                rf"keyword-only argument.*\b{missing}\b",
             ):
                 arguments = {
                     **common,
@@ -414,9 +415,10 @@ class SimulationRunnerDefaultTests(unittest.TestCase):
         }
 
         for missing in ("sources", "project_directory", "python_paths"):
+            # CPython and compiled Cython wheels word this error differently.
             with self.assertRaisesRegex(
                 TypeError,
-                f"missing 1 required keyword-only argument: '{missing}'",
+                rf"keyword-only argument.*\b{missing}\b",
             ):
                 arguments = {
                     **common,

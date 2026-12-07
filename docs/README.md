@@ -36,6 +36,13 @@ configuration. Release tags such as `v1.4.0` also build and publish, regardless
 of changed paths. Pull requests build without publishing. To rebuild an
 existing branch or tag, use **Actions → Documentation → Run workflow**.
 
+In repository **Settings → Environments → github-pages → Deployment branches
+and tags**, allow the `main` branch and add a **Tag** rule for `v*`. Branch and
+tag rules are separate: allowing `main` alone blocks release deployments even
+when the documentation build succeeds. After updating the rule, rerun the
+failed Documentation workflow. Later documentation pushes to `main` continue
+to update the site after a release.
+
 Every page shows the package version from `pyproject.toml` and the build ref:
 `v1.4.0` for that release tag, `v1.4.0 (main)` for the branch, or
 `v1.4.0 (local)` for a local build. A release tag must match the package version.

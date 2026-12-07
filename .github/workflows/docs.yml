@@ -68,6 +68,7 @@ jobs:
       group: pages
       cancel-in-progress: false
     environment:
+      # Repository settings must allow both branch main and tags v* here.
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     permissions:
