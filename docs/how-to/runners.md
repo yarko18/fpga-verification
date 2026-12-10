@@ -54,25 +54,33 @@ when moving to this version.
 
 ## What the path arguments are for
 
-The runners take no default repository paths: `sources`, `python_paths` and
-`project_directory` are required and describe the caller's layout. Each of
-them feeds a different consumer, so one physical directory can appear in
-two arguments with two different roles.
+Both runners require explicit `project_root`, `sources` and `python_paths`;
+the component runner also requires `project_directory`. Relative entries in
+the other path arguments are resolved against `project_root`; absolute paths
+are used unchanged. One physical directory can serve several roles.
 
 | Argument | Consumed by | Describes | Stage |
 | --- | --- | --- | --- |
+| `project_root` | runner | base directory for relative paths; normally the folder containing `run_test.py`; default location for build artifacts and logs | planning, generation and simulation |
 | `sources` | simulator, `ip-generate` | RTL: `.v`/`.sv` files and recursively scanned directories; component flow: source-tree directories | build; in the component flow also the `ip-make-ipx` catalogue and matching generated HDL back to the original files |
 | `python_paths` | Python imports | where the test code lives: prepended to the planning process `sys.path` and to the simulator's `PYTHONPATH`, so `TEST_MODULES` and their packages resolve | matrix planning and simulation start |
 | `project_directory` | Quartus `ip-generate` | project context for generation; passed as `--project-directory`; required by the public component runner | component generation only |
 
-A generated-component run touches all three consumers:
+For `simulation/kernel/run_test.py` with `project_root` set to its own folder:
 
-```text
-sources ──────────┐
-                   ├─> ip-make-ipx ─> ip-generate ─> [project_directory]
-sources ──────────┴───────────────────────────────┬─> Verilator/Questa compile
-python_paths ─────────────────────────────────────┴─> cocotb imports TEST_MODULES
-```
+| `test_module` | `python_paths` | Python lookup |
+| --- | --- | --- |
+| `test` | `(".",)` | Load the standalone `kernel/test.py`. |
+| `kernel.test` | `("..",)` | Find package `kernel` inside `simulation`. |
+| `simulation.kernel.test` | `("../..",)` | Find package `simulation` inside the IP directory. |
+
+Use a package-qualified module name when the test uses relative imports such
+as `from .config import TestConfig`. Add shared Python directories only when
+the test imports their packages; a shared HDL dependency belongs in `sources`.
+
+`project_directory="."` selects the same directory as `project_root` for
+Quartus. Use another value when generation needs a different project context.
+It is not the generated HDL output directory: the runner sets that separately.
 
 For example, the same `common` tree can appear in `sources` (its HDL is
 compiled) and in `python_paths` (its Python is imported) - two roles for one

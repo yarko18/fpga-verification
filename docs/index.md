@@ -31,7 +31,7 @@ the job it performs.
 Useful knowledge:
 
 - [Video and Image Processing Suite (VIP)](https://www.macnica.com/content/dam/macnicagwi/americas/mai/public/en/images/pdfs/ug-vip-683416-726807.pdf)
-- [Video and Vision Processing Suite (VVP)](https://docs.altera.com/r/docs/683329/26.1.1/video-and-vision-processing-suite-ip-user-guide/about-the-video-and-vision-processing-suite)
+<!-- - [Video and Vision Processing Suite (VVP)](https://docs.altera.com/r/docs/683329/26.1.1/video-and-vision-processing-suite-ip-user-guide/about-the-video-and-vision-processing-suite) -->
 - [Intel Quartus and Platform Designer](https://faculty-web.msoe.edu/johnsontimoj/Common/FILES/ug-qpp-platform-designer.pdf)
 - [Cocotb framework](https://www.cocotb.org/)
 - [Avalon Interface Specifications](https://www.intel.com/content/www/us/en/content-details/655048/avalon-interface-specifications.html)

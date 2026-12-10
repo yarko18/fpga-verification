@@ -108,4 +108,17 @@ At the end, wait for the queue to drain with a finite timeout. Then observe
 a quiet window if extra output is forbidden. Size that window from the
 design's latency contract; a short window cannot prove indefinite silence.
 
+## Check the checker
+
+Feed synthetic observations to the checker to verify that it rejects a wrong
+value, an unexpected output, a missing result at completion, and illegal
+reordering. These checks do not require changing DUT RTL. For a model adapter,
+also check that it respects the model's output policy rather than silently
+substituting its own prediction.
+
+Errors raised by monitor and other background tasks must reach the owning
+test. A log message alone does not fail a simulation. Preserve the first
+failure through reset and cleanup, and make unfinished expectations visible
+when the test ends.
+
 Next: [an introduction to pyuvm](pyuvm.md).

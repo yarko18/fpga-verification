@@ -24,6 +24,12 @@ A 100% report means all declared bins were hit. It does not prove that the
 bins describe every important requirement, or that the results were correct.
 Keep assertions alongside coverage.
 
+Define the sampling event for each bin. An accepted-input bin can be sampled
+by an input monitor; a successful-processing bin needs a checked result.
+Queuing stimulus alone proves neither. Keep functional, parameter and HDL
+code coverage distinct when reporting them. Explain unreachable bins from
+the contract instead of deleting unhit bins to improve the percentage.
+
 <!-- DIAGRAM: coverage-fanout — one accepted transaction feeds correctness,
 coverage, and timing consumers; each answers a different question. -->
 

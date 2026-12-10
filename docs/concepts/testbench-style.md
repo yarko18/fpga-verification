@@ -80,6 +80,37 @@ Keep optional named configurations in a project-local `PARAMETER_PRESETS`
 mapping and pass it to the runner through `parameter_presets=`. The mapping
 must contain `default`. Select another preset only for an ordinary run with
 `--param-preset NAME`; matrix runs derive configurations from matrix domains.
+Pass a single `ComponentConfig` instance through `config=` or the preset
+mapping through `parameter_presets=`. A mapping is not a config instance;
+the two runner arguments cannot be used together.
+
+## Environment build phase
+
+Keep `env.build_phase()` short so the construction order is easy to see.
+Move each setup block into a named helper:
+
+```python
+def build_phase(self):
+    """Create BFMs, test helpers, pyuvm agents, and scoreboard."""
+    self._build_clocks_and_resets()
+    self._build_buses()
+    self._build_bfm()
+    self._build_uvm_components()
+    self.coverage = get_coverage(self.cfg)
+```
+
+| Helper | Creates or prepares |
+| --- | --- |
+| `_build_clocks_and_resets()` | Clock/reset handles, clock objects, and initial reset levels. |
+| `_build_buses()` | Bus bundles for stream, register, and optional memory interfaces. |
+| `_build_bfm()` | Standalone BFMs, codecs, and reference models needed by the agents or scoreboard. |
+| `_build_uvm_components()` | pyuvm agents and the scoreboard, using the objects prepared above. |
+
+These are project helper names, not additional UVM phases. `get_coverage()`
+is also project-specific; pass the configuration and any model references its
+collectors need. Omit a helper when there is no corresponding setup to perform.
+Keep analysis-port connections in `connect_phase()` and start clocks and
+background tasks during execution, not while constructing the environment.
 
 ## Lifecycle rule
 
@@ -100,6 +131,12 @@ async def run_phase(self):
         finally:
             self.drop_objection()
 ```
+
+Each driven signal needs one owner. A passive monitor observes traffic without
+becoming a second driver. The environment also owns cleanup for every clock,
+agent and custom monitor it starts. Make cleanup attempt to stop the remaining
+tasks even if one stop operation fails, and preserve the original test failure.
+See [checking failures](checking.md#check-the-checker) for background tasks.
 
 ## Review checklist
 

@@ -27,6 +27,32 @@ the [repository walkthrough](../tutorial/index.md).
 For a configurable transform, keep the arithmetic in a function and the
 accepted coefficient settings in a small behavior object.
 
+## Keep prediction in the models
+
+In a structured IP testbench, functional and behavior models are the only
+owners of design-specific predictions. Other layers know the interface and
+the purpose of a scenario, but do not implement a second version of the
+algorithm or state machine.
+
+| Decision | Owner |
+| --- | --- |
+| Calculate a transformed value, including rounding and saturation | Functional model |
+| Apply a register change, retain history, or decide the effect of reset | Behavior model |
+| Decide whether an input produces an exact result, a shape-only result, or no output | Behavior model |
+| Decode an observation, call the model, and encode its prediction | Scoreboard adapter |
+| Compare expected and actual output, detect missing or extra results | Scoreboard |
+| Connect components and manage their lifetime | Environment |
+| Select inputs and perform a scenario | Test |
+
+A stateless design can use a pure function without a behavior-model class.
+Keep that function separate from scenarios in a reusable testbench; the small
+adder tutorial combines them only to introduce the first simulation.
+
+The behavior model can retain domain values and return result records. It
+should not drive signals, access DUT handles, wait for clocks, or implement
+wire encoding. Reuse the functional model for arithmetic instead of copying
+the calculation into state-transition code.
+
 ## Keep the arithmetic explicit
 
 This standalone example calculates in a wider temporary type before clipping.
@@ -79,6 +105,16 @@ use a mode that the hardware has not entered.
 When streams and registers can change together, define when configuration is
 sampled: at the first beat, at a frame boundary, or another documented event.
 Choose transactions and monitor ordering that preserve that rule.
+Give each accepted event one route to the model: updating it both from the
+driver and the monitor applies the operation twice.
+
+Configuration changes also need a history rule. For example, when a moving
+average shrinks from four frames to one, the contract must say whether to
+retain the newest frame or restart accumulation. If history is retained,
+select the newest entries before the next prediction and remove excess
+entries. Dividing the old four-frame sum by the new size is not a one-frame
+average. When the window grows, define how outputs are checked until enough
+history exists.
 
 <!-- DIAGRAM: state-ownership — accepted control writes and data events enter
 one behavior model; arithmetic is a separate box; reset and retained RAM differ. -->
@@ -105,6 +141,25 @@ expected output geometry and a valid output dtype.
 See [prediction policies and comparison modes](vip-verification.md#prediction-policy-versus-comparison-mode)
 for how this becomes a check.
 
+### Malformed input and partial predictions
+
+A scoreboard may detect that a VIDEO payload has a different length from its
+CONTROL geometry. That observation does not determine the DUT's response.
+Forward the payload symbols or a domain-level description of the mismatch to
+the behavior model; do not force an invalid payload into a frame array first.
+
+The model decides whether the contract requires preserved values, a particular
+output length, a dropped packet, or a reported error. The scoreboard then
+encodes and checks that prediction. A model method such as
+`process_malformed_video_packet(payload)` is one possible project convention,
+not a required library API.
+
+Use `SHAPE` only when the contract specifies output structure but leaves values
+unspecified. Use `DROP` only when no output is required; check this policy
+before encoding an expected output. Numeric tolerances need a documented
+rounding or approximation bound. None of these choices should be introduced
+merely to make a failing exact comparison pass.
+
 ## Reset and retained state
 
 Write down the reset contract for each state group.
@@ -121,5 +176,16 @@ When a test installs a coefficient array directly into a memory BFM, update
 the model through the same environment helper. When hardware calculates a new
 array, predict it first, check the actual completion and memory result, then
 commit the checked state.
+
+## Check the models independently
+
+Use hand-calculated examples, boundary values, mathematical properties, and
+short sequences of state transitions. The expected answer in a model check
+must not come from the same function being checked. Include reset, mode
+changes, history resizing, and malformed-input policies where applicable.
+
+Models should follow the [observable contract](test-design.md#keep-the-reference-independent),
+not reproduce the DUT's internal pipeline. A model and RTL that share the same
+implementation mistake can agree while both violate the requirement.
 
 Next: [observe and check transactions](checking.md).
