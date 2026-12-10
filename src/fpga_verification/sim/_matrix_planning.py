@@ -174,12 +174,10 @@ class MatrixPlan:
 
 
 def _is_cocotb_test(value) -> bool:
-    value_type = type(value)
-    return (
-        value_type.__name__ == "Test"
-        and value_type.__module__ == "cocotb._decorators"
-        and isinstance(getattr(value, "name", None), str)
-    )
+    from cocotb._decorators import Test
+
+    # cocotb.regression re-exports Test and changes its __module__ at startup.
+    return isinstance(value, Test)
 
 
 def discover_matrix_tests(

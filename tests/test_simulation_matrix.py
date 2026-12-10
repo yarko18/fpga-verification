@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from types import SimpleNamespace
 
 import pytest
+from cocotb._decorators import Test as CocotbTest
 
 from fpga_verification.sim import (
     ComponentConfig,
@@ -164,13 +165,15 @@ def test_undecorated_test_runs_once_on_the_baseline():
 
 
 def test_discovery_filters_full_names_and_ignores_duplicate_objects(monkeypatch):
-    cocotb_test_type = type("Test", (), {"__module__": "cocotb._decorators"})
-    video_test = cocotb_test_type()
-    video_test.name = "VideoPacketTest"
-    video_test.fullname = "vip.test_pyuvm.VideoPacketTest"
-    control_test = cocotb_test_type()
-    control_test.name = "ControlPacketTest"
-    control_test.fullname = "vip.test_pyuvm.ControlPacketTest"
+    async def body(dut):
+        raise AssertionError("This fixture only registers tests")
+
+    video_test = CocotbTest(
+        func=body, name="VideoPacketTest", module="vip.test_pyuvm",
+    )
+    control_test = CocotbTest(
+        func=body, name="ControlPacketTest", module="vip.test_pyuvm",
+    )
     module = SimpleNamespace(
         video=video_test,
         video_alias=video_test,

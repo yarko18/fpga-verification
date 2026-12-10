@@ -10,6 +10,8 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 - Fixed matrix selection forcing cocotb and pyuvm tests with `skip=True` to
   execute. Matrix jobs now preserve simulator-resolved skip conditions, even
   with `--test`; jobs containing only skipped tests need no coverage report.
+- Fixed matrix test discovery after cocotb initializes its regression manager,
+  which changes the module name of the registered test type.
 
 ## 1.4.0 - 04/12/2026
 

@@ -7,6 +7,7 @@ import sys
 import pytest
 
 from fpga_verification.sim._matrix_tests import _load_tests
+from fpga_verification.sim._matrix_planning import discover_matrix_tests
 
 
 def _test_module(monkeypatch, tmp_path, *, control_enabled):
@@ -74,6 +75,25 @@ def test_matrix_selection(monkeypatch, tmp_path):
     selected = _load_tests(module.__name__, ["matrix_skip_cases.active"])
 
     assert list(selected.values()) == [module.active]
+
+
+def test_matrix_regression_discovery(monkeypatch, tmp_path):
+    """Recognize tests after cocotb imports its simulator regression manager."""
+    importlib.import_module("cocotb.regression")
+    module = _test_module(monkeypatch, tmp_path, control_enabled=False)
+    names = [
+        "matrix_skip_cases.active",
+        "matrix_skip_cases.disabled",
+        "matrix_skip_cases.DisabledTest",
+        "matrix_skip_cases.ControlTest",
+    ]
+
+    discovered = discover_matrix_tests(module.__name__)
+    selected = list(_load_tests(module.__name__, names).values())
+
+    assert [test.fullname for test in discovered] == names
+    assert [test.fullname for test in selected] == names
+    assert [test.skip for test in selected] == [False, True, True, True]
 
 
 def test_matrix_missing_test(monkeypatch, tmp_path):
