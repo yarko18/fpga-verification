@@ -25,12 +25,12 @@ class ProgressReporter:
     def report(self, job: MatrixJob) -> None:
         self.completed_configs += 1
         self.completed_runs += len(job.tests)
-        passed = sum(result.status is MatrixStatus.PASS for result in job.results)
+        counts = Counter(result.status for result in job.results)
         print(
-            f"[configs {self.completed_configs}/{len(self.plan.jobs)} | "
+            f"[completed configs {self.completed_configs}/{len(self.plan.jobs)} | "
             f"runs {self.completed_runs}/{self.plan.test_executions}] "
             f"{job.config_id} {job.status:<5} "
-            f"{passed}/{len(job.tests)} runs {job.wall_time_s:.2f}s",
+            f"{_format_counts(counts)} {job.wall_time_s:.2f}s",
             flush=True,
         )
 
@@ -38,11 +38,18 @@ class ProgressReporter:
 def print_plan(plan: MatrixPlan) -> None:
     """Print the number of candidate, legal, selected, and grouped runs."""
     print("Matrix plan", flush=True)
-    print(f"  candidate runs: {plan.candidates}", flush=True)
-    print(f"  legal runs:     {plan.legal}", flush=True)
-    print(f"  selected runs:  {plan.selected}", flush=True)
-    print(f"  configs:        {len(plan.jobs)}", flush=True)
-    print(f"  test cases:     {len(plan.tests)}", flush=True)
+    print(f"  candidate runs:   {plan.candidates}", flush=True)
+    print(f"  legal runs:       {plan.legal}", flush=True)
+    print(f"  planned runs:     {plan.selected} (including skips)", flush=True)
+    print(f"  configs:          {len(plan.jobs)}", flush=True)
+    print(f"  discovered tests: {len(plan.tests)} (including skips)", flush=True)
+
+
+def _format_counts(counts: Counter[MatrixStatus], *, skip_label: str = "SKIP") -> str:
+    return (
+        f"PASS={counts[MatrixStatus.PASS]} FAIL={counts[MatrixStatus.FAIL]} "
+        f"ERROR={counts[MatrixStatus.ERROR]} {skip_label}={counts[MatrixStatus.SKIP]}"
+    )
 
 
 @dataclass
@@ -74,12 +81,13 @@ def print_summary(
     totals = _result_summary(plan)
     names = [test.fullname for test in plan.tests]
     name_width = max([len("TEST")] + [len(name) for name in names])
-    separator = "*" * (name_width + 75)
-    print(separator)
-    print(
+    header = (
         f"** {'TEST':<{name_width}}  PASS  FAIL  ERROR  SKIP  TOTAL  "
         f"SIM TIME (ns)  REAL TIME (s) **"
     )
+    separator = "*" * len(header)
+    print(separator)
+    print(header)
     print(separator)
     for name in names:
         current = totals.get(name, _TestTotals())
@@ -92,15 +100,14 @@ def print_summary(
             f"{current.sim_time_ns:>13.2f}  {current.real_time_s:>13.2f} **"
         )
     print(separator)
+    run_counts = Counter(result.status for job in plan.jobs for result in job.results)
     config_counts = Counter(job.status for job in plan.jobs)
+    print(f"Test runs: {sum(run_counts.values())} | {_format_counts(run_counts)}")
     print(
-        f"** CONFIGS={len(plan.jobs)} PASS={config_counts[MatrixStatus.PASS]} "
-        f"FAIL={config_counts[MatrixStatus.FAIL]} "
-        f"ERROR={config_counts[MatrixStatus.ERROR]} "
-        f"SKIP={config_counts[MatrixStatus.SKIP]} RUNS={plan.test_executions} "
-        f"TOTAL TIME={elapsed:.2f}s **"
+        f"Configurations: {len(plan.jobs)} | "
+        f"{_format_counts(config_counts, skip_label='ALL SKIPPED')}"
     )
-    print(separator)
+    print(f"Wall time: {elapsed:.2f}s")
 
     failed = [
         job

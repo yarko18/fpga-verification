@@ -86,6 +86,14 @@ strategy, unique configurations after grouping, and the number of discovered
 test cases. Planning imports Python test modules and constructs configuration
 objects; it does not invoke component generation or a simulator.
 
+`discovered tests` includes skipped tests; `planned runs` counts test/configuration
+pairs before simulator-side skip conditions are evaluated. Progress counts
+completed runs, including skips, and lists `PASS`, `FAIL`, `ERROR`, and `SKIP`
+separately. The final summary separates test-run totals from configuration
+totals. A configuration can pass with some tests skipped; `ALL SKIPPED` means
+every test in that configuration was skipped. `Wall time` includes generation,
+compilation, and simulation across parallel workers.
+
 Use a glob to select one or more simulator tests before planning:
 
 ```bash

@@ -74,7 +74,8 @@ def test_summary_reports_test_totals_and_failed_configuration(capsys):
 
     output = capsys.readouterr().out
     assert "matrix_tests.test_smoke" in output
-    assert "CONFIGS=1 PASS=0 FAIL=1 ERROR=0 SKIP=0 RUNS=1" in output
+    assert "Test runs: 1 | PASS=0 FAIL=1 ERROR=0 SKIP=0" in output
+    assert "Configurations: 1 | PASS=0 FAIL=1 ERROR=0 ALL SKIPPED=0" in output
     assert f"{plan.jobs[0].config_id}: matrix_tests.test_smoke" in output
     assert "width=8" in output
 
@@ -127,5 +128,28 @@ def test_progress_reports_completed_configs_and_runs(capsys):
     ProgressReporter(plan).report(job)
 
     assert capsys.readouterr().out == (
-        f"[configs 1/1 | runs 1/1] {job.config_id} FAIL  0/1 runs 0.25s\n"
+        f"[completed configs 1/1 | runs 1/1] {job.config_id} FAIL  "
+        "PASS=0 FAIL=1 ERROR=0 SKIP=0 0.25s\n"
     )
+
+
+def test_summary_separates_skipped_runs_from_skipped_configs(capsys):
+    """A passing build can contain skipped tests without being all skipped."""
+    plan = build_matrix_plan(
+        _Config(),
+        [MatrixTest("matrix_tests.active"), MatrixTest("matrix_tests.disabled")],
+    )
+    job = plan.jobs[0]
+    job.status = MatrixStatus.PASS
+    job.results = [
+        MatrixTestResult("matrix_tests.active", MatrixStatus.PASS),
+        MatrixTestResult("matrix_tests.disabled", MatrixStatus.SKIP),
+    ]
+
+    print_summary(plan, elapsed=1.25)
+    ProgressReporter(plan).report(job)
+
+    output = capsys.readouterr().out
+    assert "Test runs: 2 | PASS=1 FAIL=0 ERROR=0 SKIP=1" in output
+    assert "Configurations: 1 | PASS=1 FAIL=0 ERROR=0 ALL SKIPPED=0" in output
+    assert f"{job.config_id} PASS  PASS=1 FAIL=0 ERROR=0 SKIP=1" in output

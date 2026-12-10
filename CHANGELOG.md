@@ -7,6 +7,8 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 ## Unreleased
 
+- Clarified matrix reports: separate test-run and configuration totals, show
+  skipped runs in progress, and label planned counts as including skips.
 - Fixed matrix selection forcing cocotb and pyuvm tests with `skip=True` to
   execute. Matrix jobs now preserve simulator-resolved skip conditions, even
   with `--test`; jobs containing only skipped tests need no coverage report.
