@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 import json
-import re
 import threading
 from dataclasses import dataclass
 from pathlib import Path
@@ -13,10 +12,11 @@ from fpga_verification.sim import ComponentConfig, hdl_parameter
 from fpga_verification.sim._matrix_execution import (
     MATRIX_ARTIFACT_ROOT_ENV,
     MATRIX_CONFIG_ENV,
+    MATRIX_TESTS_ENV,
     ExecutionContext,
+    _child_environment,
     _read_results,
     _run_jobs,
-    _test_filter,
     execute_job,
     matrix_artifact_root,
     resolve_matrix_config,
@@ -95,14 +95,18 @@ def _plan(job_count):
     )
 
 
-def test_cocotb_filter_matches_only_planned_fullnames():
-    expression = _test_filter(
-        ["vip.test_pyuvm.ControlPacketTest", "vip.test_pyuvm.UserPacketTest"]
-    )
+def test_matrix_selection_does_not_force_skipped_tests(monkeypatch, tmp_path):
+    """Carry exact names without inheriting cocotb's forced-test selectors."""
+    names = ["vip.test_pyuvm.ControlPacketTest", "vip.test_pyuvm.UserPacketTest"]
+    job = MatrixJob(_Config(), names, "12345678")
+    monkeypatch.setenv("COCOTB_TEST_FILTER", ".*")
+    monkeypatch.setenv("COCOTB_TESTCASE", "PerformanceTest")
 
-    assert re.search(expression, "vip.test_pyuvm.ControlPacketTest")
-    assert re.search(expression, "vip.test_pyuvm.UserPacketTest")
-    assert not re.search(expression, "other.ControlPacketTest")
+    environment = _child_environment(job, tmp_path)
+
+    assert json.loads(environment[MATRIX_TESTS_ENV]) == names
+    assert "COCOTB_TEST_FILTER" not in environment
+    assert "COCOTB_TESTCASE" not in environment
 
 
 def test_matrix_child_override_is_strictly_restored():
@@ -151,7 +155,9 @@ def test_successful_matrix_job_discards_log_and_build(monkeypatch, tmp_path):
     def fake_subprocess_popen(command, *, env, **kwargs):
         assert "PYTEST_CURRENT_TEST" not in env
         assert env["COCOTB_ANSI_OUTPUT"] == "0"
-        assert env["COCOTB_TEST_FILTER"] == "^(?:matrix_tests\\.test_smoke)$"
+        assert json.loads(env[MATRIX_TESTS_ENV]) == job.tests
+        assert "COCOTB_TEST_FILTER" not in env
+        assert "COCOTB_TESTCASE" not in env
         artifact_root = Path(env[MATRIX_ARTIFACT_ROOT_ENV])
         build_dir = artifact_root / "sim_build_verilator"
         build_dir.mkdir(parents=True)
@@ -213,6 +219,74 @@ def test_coverage_matrix_job_preserves_report_before_discard(monkeypatch, tmp_pa
     assert report.is_file()
     assert report.with_suffix(".json").is_file()
     assert not (tmp_path / ".matrix_work").exists()
+
+
+def test_skipped_matrix_job_needs_no_coverage(monkeypatch, tmp_path):
+    """Keep SKIP when every case is skipped and no coverage collector ran."""
+    job = MatrixJob(_Config(), ["matrix_tests.disabled"], "12345678")
+
+    def fake_subprocess_popen(command, *, env, **kwargs):
+        build_dir = Path(env[MATRIX_ARTIFACT_ROOT_ENV]) / "sim_build_verilator"
+        build_dir.mkdir(parents=True)
+        (build_dir / "results.xml").write_text(
+            '<testsuites><testsuite><testcase name="disabled" '
+            'classname="matrix_tests"><skipped /></testcase>'
+            '</testsuite></testsuites>',
+            encoding="utf-8",
+        )
+        return _FakeProcess(returncode=0)
+
+    monkeypatch.setattr(
+        "fpga_verification.sim._matrix_execution.subprocess.Popen",
+        fake_subprocess_popen,
+    )
+    context = ExecutionContext(
+        tmp_path, _context(tmp_path).script, "verilator", functional_coverage=True,
+    )
+
+    execute_job(job, context)
+
+    assert job.status is MatrixStatus.SKIP
+    assert job.error is None
+    assert not (tmp_path / ".matrix_work").exists()
+
+
+@pytest.mark.parametrize("all_skipped", [False, True])
+def test_matrix_coverage_excludes_skipped_jobs(monkeypatch, tmp_path, all_skipped):
+    """Merge only executed jobs; a fully skipped matrix needs no report."""
+    plan = _plan(2)
+    for job in plan.jobs:
+        _pass_job(job)
+    skipped = plan.jobs if all_skipped else plan.jobs[:1]
+    for job in skipped:
+        job.status = MatrixStatus.SKIP
+        job.results = [MatrixTestResult(job.tests[0], MatrixStatus.SKIP)]
+    calls = []
+    monkeypatch.setattr(
+        "fpga_verification.sim._matrix_execution.plan_test_module",
+        lambda *args: plan,
+    )
+    monkeypatch.setattr(
+        "fpga_verification.sim._matrix_execution._run_jobs",
+        lambda *args, **kwargs: False,
+    )
+    monkeypatch.setattr(
+        "fpga_verification.sim._matrix_execution.merge_functional_coverage",
+        lambda files, *args, **kwargs: calls.append(files),
+    )
+
+    run_matrix(
+        project_root=tmp_path,
+        baseline=_Config(),
+        test_module="matrix_tests",
+        script=_context(tmp_path).script,
+        functional_coverage=True,
+    )
+
+    if all_skipped:
+        assert calls == []
+    else:
+        assert calls == [[tmp_path / "logs/coverage/matrix/00000001.xml"]]
 
 
 def test_failed_matrix_job_preserves_log_and_config_build(monkeypatch, tmp_path):

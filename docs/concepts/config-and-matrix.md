@@ -107,6 +107,17 @@ python run_test.py --matrix --param-preset wide        # rejected
 Define matrix domains and attach `@parameter_matrix(...)` to tests instead of
 using a preset as an implicit matrix baseline.
 
+Matrix runs respect `skip=True` on both `@cocotb.test()` and `@pyuvm.test()`,
+including conditions evaluated from the selected configuration inside the
+simulator. `--matrix --test PATTERN` narrows the selection; it does not force
+skipped tests to run. These cases remain visible as `SKIP` in the results.
+The job may still build the DUT before discovering that all its tests are
+skipped; such a job does not require a functional-coverage report.
+
+To run a skipped case deliberately, use an ordinary run with `--test NAME`
+and the appropriate parameter preset. Ordinary explicit selection retains
+cocotb's forced-test behavior.
+
 ## Describe independent parameters
 
 `ComponentConfig` remains the single resolved contract shared by HDL generation

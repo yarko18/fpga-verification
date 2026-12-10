@@ -5,6 +5,12 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 # Changelog
 
+## Unreleased
+
+- Fixed matrix selection forcing cocotb and pyuvm tests with `skip=True` to
+  execute. Matrix jobs now preserve simulator-resolved skip conditions, even
+  with `--test`; jobs containing only skipped tests need no coverage report.
+
 ## 1.4.0 - 04/12/2026
 
 - Removed the vendor-specific default paths from `run_component_test`:

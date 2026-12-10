@@ -1,14 +1,19 @@
 # Copyright 2026 Yaroslav Mariukha
 # SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
+import json
 import os
 from pathlib import Path
 
 from .._matrix_execution import (
+    MATRIX_TEST_MODULE_ENV,
+    MATRIX_TESTS_ENV,
+    _read_results,
     matrix_artifact_root,
     resolve_matrix_config,
     run_matrix,
 )
+from .._matrix_planning import MatrixStatus
 from ..coverage import (
     FUNCTIONAL_COVERAGE_DEFER_ENV,
     finalize_functional_coverage,
@@ -228,6 +233,15 @@ def _rtl_test_cocotb(
 
     test_args = default_test_args + list(test_args or ())
     extra_env = dict(extra_env or {})
+    matrix_tests = os.environ.get(MATRIX_TESTS_ENV)
+    if matrix_tests is not None:
+        extra_env[MATRIX_TEST_MODULE_ENV] = test_module
+        extra_env[MATRIX_TESTS_ENV] = matrix_tests
+        # Neutralize selectors supplied through extra_env as well.
+        extra_env["COCOTB_TEST_FILTER"] = ""
+        extra_env["COCOTB_TESTCASE"] = ""
+        test_module = "fpga_verification.sim._matrix_tests"
+        test_filter = None
 
     results_xml = runner.test(
         hdl_toplevel=hdl_toplevel,
@@ -242,6 +256,11 @@ def _rtl_test_cocotb(
     )
     report_random_seed(results_xml)
     _check_results(results_xml)
+    if matrix_tests is not None:
+        results = _read_results(Path(results_xml), json.loads(matrix_tests))
+        if results and all(result.status is MatrixStatus.SKIP for result in results):
+            # No test environment was built, so no coverage report is expected.
+            return
     finalize_functional_coverage(extra_env)
 
 

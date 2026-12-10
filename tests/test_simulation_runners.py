@@ -12,6 +12,10 @@ from unittest.mock import Mock, patch
 
 import fpga_verification
 from fpga_verification.sim import ComponentConfig, hdl_parameter
+from fpga_verification.sim._matrix_execution import (
+    MATRIX_TEST_MODULE_ENV,
+    MATRIX_TESTS_ENV,
+)
 from fpga_verification.sim.runners import _common, component, rtl
 from fpga_verification.altera.quartus.component import (
     prepare_component_simulation,
@@ -363,6 +367,64 @@ class SimulationRunnerDefaultTests(unittest.TestCase):
             runner.test.call_args.kwargs["test_filter"],
             "VideoPacketTest",
         )
+
+    def test_matrix_selection_preserves_skip(self):
+        """Use regression discovery for matrix jobs, even with caller filters."""
+        runner = Mock()
+        runner.test.return_value = Path("results.xml")
+        names = '["test_dut.ControlTest"]'
+        with (
+            patch.dict(os.environ, {MATRIX_TESTS_ENV: names}, clear=True),
+            patch("cocotb_tools.runner.get_runner", return_value=runner),
+            patch("cocotb_tools.runner.get_results", return_value=(1, 0)),
+            patch.object(rtl, "_read_results", return_value=[]),
+        ):
+            rtl._rtl_test_cocotb(
+                project_root=".",
+                hdl_toplevel="dut",
+                test_module="test_dut",
+                sources=[],
+                test_filter="ControlTest",
+                extra_env={"COCOTB_TEST_FILTER": ".*", "COCOTB_TESTCASE": "other"},
+            )
+
+        options = runner.test.call_args.kwargs
+        self.assertEqual(options["test_module"], "fpga_verification.sim._matrix_tests")
+        self.assertIsNone(options["test_filter"])
+        self.assertEqual(options["extra_env"][MATRIX_TEST_MODULE_ENV], "test_dut")
+        self.assertEqual(options["extra_env"][MATRIX_TESTS_ENV], names)
+        self.assertEqual(options["extra_env"]["COCOTB_TEST_FILTER"], "")
+        self.assertEqual(options["extra_env"]["COCOTB_TESTCASE"], "")
+
+    def test_skipped_matrix_runner_needs_no_coverage(self):
+        """Do not demand coverage output when cocotb skipped every selected test."""
+        runner = Mock()
+        with TemporaryDirectory() as directory:
+            results = Path(directory) / "results.xml"
+            results.write_text(
+                '<testsuites><testsuite><testcase classname="test_dut" '
+                'name="ControlTest"><skipped /></testcase></testsuite></testsuites>',
+                encoding="utf-8",
+            )
+            runner.test.return_value = results
+            with (
+                patch.dict(
+                    os.environ,
+                    {MATRIX_TESTS_ENV: '["test_dut.ControlTest"]'},
+                    clear=True,
+                ),
+                patch("cocotb_tools.runner.get_runner", return_value=runner),
+                patch("cocotb_tools.runner.get_results", return_value=(1, 0)),
+                patch.object(rtl, "finalize_functional_coverage") as finalize,
+            ):
+                rtl._rtl_test_cocotb(
+                    project_root=".",
+                    hdl_toplevel="dut",
+                    test_module="test_dut",
+                    sources=[],
+                )
+
+        finalize.assert_not_called()
 
     def test_rtl_runner_encodes_boolean_parameters_as_verilog_bits(self):
         runner = Mock()

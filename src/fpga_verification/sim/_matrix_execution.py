@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -45,6 +44,12 @@ MATRIX_CONFIG_ENV = "FPGA_VERIFICATION_MATRIX_CONFIG_JSON"
 MATRIX_ARTIFACT_ROOT_ENV = "FPGA_VERIFICATION_MATRIX_ARTIFACT_ROOT"
 """Private child-process root for disposable matrix artifacts."""
 
+MATRIX_TESTS_ENV = "FPGA_VERIFICATION_MATRIX_TESTS_JSON"
+"""Planned test fullnames, selected without cocotb's forced-test mode."""
+
+MATRIX_TEST_MODULE_ENV = "FPGA_VERIFICATION_MATRIX_TEST_MODULE"
+"""Original test module imported by the simulator-side matrix entry point."""
+
 
 def resolve_matrix_config(
     config: ComponentConfig | None,
@@ -73,10 +78,6 @@ def matrix_artifact_root(
     """Return a disposable matrix root or the normal project root."""
     environ = os.environ if environ is None else environ
     return Path(environ.get(MATRIX_ARTIFACT_ROOT_ENV, project_root))
-
-
-def _test_filter(names: Sequence[str]) -> str:
-    return "^(?:" + "|".join(re.escape(name) for name in names) + ")$"
 
 
 def _read_results(path: Path, planned_tests: Sequence[str]) -> list[MatrixTestResult]:
@@ -136,7 +137,11 @@ def _child_environment(
     environment[MATRIX_CONFIG_ENV] = serialized_config
     environment[MATRIX_ARTIFACT_ROOT_ENV] = str(work_dir.resolve())
     environment[RUNTIME_CONFIG_ENV] = serialized_config
-    environment["COCOTB_TEST_FILTER"] = _test_filter(job.tests)
+    environment[MATRIX_TESTS_ENV] = json.dumps(job.tests)
+    # Both cocotb selectors force skipped tests to run. Matrix selection must
+    # retain regression semantics, including skip conditions evaluated in HDL.
+    environment.pop("COCOTB_TEST_FILTER", None)
+    environment.pop("COCOTB_TESTCASE", None)
     environment["PYTHONUNBUFFERED"] = "1"
     # Matrix output is a plain-text artifact rather than interactive output.
     environment["COCOTB_ANSI_OUTPUT"] = "0"
@@ -291,7 +296,7 @@ def execute_job(job: MatrixJob, context: ExecutionContext) -> None:
     results_path = work_dir / f"sim_build_{context.simulator}" / "results.xml"
     _load_job_results(job, results_path)
     job.status = _resolve_job_status(job, returncode)
-    if job.status in {MatrixStatus.PASS, MatrixStatus.SKIP}:
+    if job.status is MatrixStatus.PASS:
         _preserve_coverage_artifacts(job, context, work_dir)
 
     if context.processes.stopping:
@@ -407,10 +412,11 @@ def run_matrix(
         job.status not in {MatrixStatus.PASS, MatrixStatus.SKIP}
         for job in plan.jobs
     )
-    if functional_coverage and not failed and not interrupted:
+    coverage_jobs = [job for job in plan.jobs if job.status is MatrixStatus.PASS]
+    if functional_coverage and coverage_jobs and not failed and not interrupted:
         coverage_path = project_root / DEFAULT_FUNCTIONAL_COVERAGE_FILE
         merge_functional_coverage(
-            [_matrix_coverage_path(context, job) for job in plan.jobs],
+            [_matrix_coverage_path(context, job) for job in coverage_jobs],
             coverage_path,
             enforce=not bool(test_patterns),
         )
