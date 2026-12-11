@@ -5,7 +5,7 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 # Changelog
 
-## Unreleased
+## 1.4.1 - 11/12/2026
 
 - Clarified matrix reports: distinguish test scenarios, planned test runs, and
   build configurations. Report test outcomes separately from jobs completed
