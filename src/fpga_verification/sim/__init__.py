@@ -29,6 +29,7 @@ from .matrix import (
     parameter_matrix,
     random_subset,
 )
+from .random import make_rng
 from .stream_metrics import (
     PacketMetrics,
     PacketObservation,
@@ -51,6 +52,7 @@ __all__ = [
     "Subscriber",
     "hdl_parameter",
     "load_test_config",
+    "make_rng",
     "matrix_parameter",
     "balance",
     "exhaustive",

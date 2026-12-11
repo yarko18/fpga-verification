@@ -74,27 +74,70 @@ to hit: zero, maximum values, a full queue, a partial final transfer, and a
 reset during active work.
 
 Without `--seed`, cocotb chooses a seed for the run. To reproduce a failure,
-pass the reported seed to the runner with `--seed NUMBER`. Inside the running
-test, use `cocotb.RANDOM_SEED` for additional generators, whether the seed was
-chosen automatically or supplied explicitly:
+pass the initial seed reported by the runner to `--seed NUMBER`. Inside each
+test, cocotb derives a test-specific `cocotb.RANDOM_SEED` from that initial seed
+and the full test name. Use it for additional generators; do not print the
+test-specific value as a `--seed` replay command.
+
+`make_rng()` creates a private Python `random.Random` using the current test's
+seed, whether the initial seed was automatic or explicitly supplied:
 
 ```python
-seed = cocotb.RANDOM_SEED
-rng = random.Random(seed)
-generator = ImageGenerator(layout.input_format, rng=seed)
+import cocotb
+
+from fpga_verification.altera.video import ImageGenerator
+from fpga_verification.sim import make_rng
+
+
+# Inside test setup, with layout already resolved:
+rng = make_rng()
+generator = ImageGenerator(layout.input_format, rng=cocotb.RANDOM_SEED)
 ```
 
-This fragment assumes `random`, `cocotb` and `ImageGenerator` are imported and
-`layout` is already available. Create generators during test setup, not at
-module import time: matrix planning imports tests outside a simulator.
+Create generators during test setup, not at module import time: matrix planning
+imports tests outside a simulator. Without an explicit seed, `make_rng()` raises
+an error outside simulation. Use `make_rng(123)` for standalone model checks or
+deliberately fixed stimulus. The factory never reseeds Python's global RNG.
+
+For a new class with random behavior, accept a generator from its caller. The
+class then needs no cocotb import or knowledge of how seeds are chosen:
+
+```python
+from random import Random
+
+
+class PacketLengths:
+    def __init__(self, *, rng: Random):
+        self.rng = rng
+
+    def next_length(self):
+        return self.rng.randint(1, 64)
+
+
+# Inside the test's build_phase or setup:
+lengths = PacketLengths(rng=make_rng())
+```
+
+Keep the generator on the object and reuse it. Recreating it for each random
+choice restarts the sequence. Two calls to `make_rng()` in the same test start
+identical sequences. To share a stream, pass the same generator to both objects.
+For separate reproducible streams, create a root RNG once and derive child
+seeds, for example `make_rng(root_rng.getrandbits(128))` for each object. Their
+creation order then determines which child stream each receives.
 
 Do not fall back to `secrets` or system entropy when `COCOTB_RANDOM_SEED` is
 absent from the environment: cocotb has already selected the run's seed.
 `random.Random()` and NumPy's `default_rng()` without a seed also create
 independent randomness. `ImageGenerator` uses NumPy and needs an explicit
-`rng=seed` when generating reproducible random frames; seeding Python's global
-`random` alone does not seed it. Derive separate random streams deterministically
-from the run seed when needed.
+`rng=cocotb.RANDOM_SEED` when generating reproducible random frames; seeding
+Python's global `random` alone does not seed it. Derive separate random streams
+deterministically from the run seed when needed.
+
+`make_rng()` returns a Python RNG, which cannot be passed to `ImageGenerator`.
+For a class using NumPy, accept a `numpy.random.Generator` and construct it in
+test setup with `np.random.default_rng(cocotb.RANDOM_SEED)`. `ImageGenerator`
+accepts either such a NumPy generator or an integer seed. Legacy `np.random.*`
+calls use another global generator and are not seeded automatically by cocotb.
 
 Record the resolved configuration too. The same seed with a different width
 or a changed stimulus algorithm need not produce the same transactions.

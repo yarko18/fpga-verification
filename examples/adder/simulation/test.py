@@ -1,11 +1,11 @@
 # Copyright 2026 Yaroslav Mariukha
 # SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
-from random import Random
-
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, FallingEdge, ReadOnly, RisingEdge
+
+from fpga_verification.sim import make_rng
 
 @cocotb.test()
 async def test_portA(dut):
@@ -134,7 +134,7 @@ async def test_random(dut):
         sign_bit = 1 << (width - 1)
         # cocotb seeds this from COCOTB_RANDOM_SEED: fix or replay a run
         # with the runner's --seed option.
-        rng = Random(cocotb.RANDOM_SEED)
+        rng = make_rng()
         cases = [
             (0x00, 0x00),
             (0x12, 0x34),

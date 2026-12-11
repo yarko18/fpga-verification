@@ -14,6 +14,18 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
       filters:
         - "!^_"
 
+## Random generators
+
+Create generators during test setup and pass them to classes that generate
+random stimulus. See [random inputs](../concepts/test-design.md#directed-and-random-inputs)
+for examples and the distinction between Python and NumPy generators.
+
+::: fpga_verification.sim.random
+    options:
+      show_root_heading: true
+      members:
+        - make_rng
+
 ## Parameter matrix
 
 ::: fpga_verification.sim.matrix

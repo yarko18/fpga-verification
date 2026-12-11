@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 from pathlib import Path
-from random import Random
 
 import cocotb
 from cocotb.clock import Clock
@@ -12,6 +11,7 @@ from fpga_verification.sim import (
     exhaustive,
     functional_coverage_enabled,
     load_test_config,
+    make_rng,
     parameter_matrix,
     report_functional_coverage,
     reset_functional_coverage,
@@ -146,7 +146,7 @@ async def test_random(dut):
     sign_bit = 1 << (width - 1)
     # cocotb seeds this from COCOTB_RANDOM_SEED: fix or replay a run
     # with the runner's --seed option.
-    rng = Random(cocotb.RANDOM_SEED)
+    rng = make_rng()
 
     coverage = None
     if functional_coverage_enabled():

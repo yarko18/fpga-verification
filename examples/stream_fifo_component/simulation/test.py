@@ -15,7 +15,7 @@ from cocotbext.avalon import (
     AvalonSTSource,
 )
 
-from fpga_verification.sim import load_test_config
+from fpga_verification.sim import load_test_config, make_rng
 
 from .config import TestConfig
 
@@ -243,7 +243,7 @@ async def test_random_traffic(dut):
         await fifo.start()
         # cocotb seeds this from COCOTB_RANDOM_SEED: fix or replay a run
         # with the runner's --seed option.
-        rng = Random(cocotb.RANDOM_SEED)
+        rng = make_rng()
         expected = fifo.words(100 * fifo.depth, rng)
 
         fifo.source.set_pause_generator(random_gaps(rng))
@@ -253,4 +253,3 @@ async def test_random_traffic(dut):
         assert await fifo.receive(len(expected)) == expected
     finally:
         fifo.stop()
-
