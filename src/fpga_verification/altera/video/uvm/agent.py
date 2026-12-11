@@ -234,8 +234,14 @@ class VIPDriver(uvm_driver):
         packet = item.to_vip_packet()
 
         def log_completed_frame(frame):
-            self.source.log.debug("TX VIP packet: %s", frame)
-            if self.packet_logging:
+            # The BFM also calls this callback when reset or clear aborts TX.
+            completed = frame.sim_time_end is not None
+            self.source.log.debug(
+                "TX VIP packet %s: %s",
+                "completed" if completed else "aborted",
+                frame,
+            )
+            if self.packet_logging and completed:
                 _log_vip_packet(
                     self.source.log,
                     self.packet_log_level,
