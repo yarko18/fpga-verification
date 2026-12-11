@@ -28,9 +28,9 @@ class ProgressReporter:
         counts = Counter(result.status for result in job.results)
         print(
             f"[completed configs {self.completed_configs}/{len(self.plan.jobs)} | "
-            f"runs {self.completed_runs}/{self.plan.test_executions}] "
-            f"{job.config_id} {job.status:<5} "
-            f"{_format_counts(counts)} {job.wall_time_s:.2f}s",
+            f"test runs {self.completed_runs}/{self.plan.test_executions}] "
+            f"{job.config_id} | job={job.status} | tests: "
+            f"{_format_counts(counts)} | {job.wall_time_s:.2f}s",
             flush=True,
         )
 
@@ -38,17 +38,18 @@ class ProgressReporter:
 def print_plan(plan: MatrixPlan) -> None:
     """Print the number of candidate, legal, selected, and grouped runs."""
     print("Matrix plan", flush=True)
-    print(f"  candidate runs:   {plan.candidates}", flush=True)
-    print(f"  legal runs:       {plan.legal}", flush=True)
-    print(f"  planned runs:     {plan.selected} (including skips)", flush=True)
-    print(f"  configs:          {len(plan.jobs)}", flush=True)
-    print(f"  discovered tests: {len(plan.tests)} (including skips)", flush=True)
+    print(f"  test scenarios:       {len(plan.tests)} discovered", flush=True)
+    print(f"  candidate test runs:  {plan.candidates}", flush=True)
+    print(f"  legal test runs:      {plan.legal}", flush=True)
+    print(f"  planned test runs:    {plan.selected}", flush=True)
+    print(f"  build configurations: {len(plan.jobs)}", flush=True)
+    print("  Counts include tests that may be skipped in simulation.", flush=True)
 
 
-def _format_counts(counts: Counter[MatrixStatus], *, skip_label: str = "SKIP") -> str:
+def _format_counts(counts: Counter[MatrixStatus]) -> str:
     return (
         f"PASS={counts[MatrixStatus.PASS]} FAIL={counts[MatrixStatus.FAIL]} "
-        f"ERROR={counts[MatrixStatus.ERROR]} {skip_label}={counts[MatrixStatus.SKIP]}"
+        f"ERROR={counts[MatrixStatus.ERROR]} SKIP={counts[MatrixStatus.SKIP]}"
     )
 
 
@@ -80,12 +81,13 @@ def print_summary(
     """Print aggregated test results and details for failed configurations."""
     totals = _result_summary(plan)
     names = [test.fullname for test in plan.tests]
-    name_width = max([len("TEST")] + [len(name) for name in names])
+    name_width = max([len("TEST SCENARIO")] + [len(name) for name in names])
     header = (
-        f"** {'TEST':<{name_width}}  PASS  FAIL  ERROR  SKIP  TOTAL  "
+        f"** {'TEST SCENARIO':<{name_width}}  PASS  FAIL  ERROR  SKIP   RUNS  "
         f"SIM TIME (ns)  REAL TIME (s) **"
     )
     separator = "*" * len(header)
+    print("Test results by scenario (counts are test runs)")
     print(separator)
     print(header)
     print(separator)
@@ -102,10 +104,15 @@ def print_summary(
     print(separator)
     run_counts = Counter(result.status for job in plan.jobs for result in job.results)
     config_counts = Counter(job.status for job in plan.jobs)
-    print(f"Test runs: {sum(run_counts.values())} | {_format_counts(run_counts)}")
+    completed_configs = (
+        config_counts[MatrixStatus.PASS] + config_counts[MatrixStatus.FAIL]
+    )
+    print(f"Test runs: {sum(run_counts.values())} total | {_format_counts(run_counts)}")
     print(
-        f"Configurations: {len(plan.jobs)} | "
-        f"{_format_counts(config_counts, skip_label='ALL SKIPPED')}"
+        f"Build configurations: {len(plan.jobs)} total | "
+        f"{completed_configs} completed with tests | "
+        f"{config_counts[MatrixStatus.SKIP]} all tests skipped | "
+        f"{config_counts[MatrixStatus.ERROR]} with errors"
     )
     print(f"Wall time: {elapsed:.2f}s")
 

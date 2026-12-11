@@ -21,6 +21,80 @@ is optional and does not change a normal run.
 Both `run_rtl_test()` and `run_component_test()` expose the same matrix
 command-line mode.
 
+## Tests, configurations, and runs
+
+A test describes **what to check**. A configuration describes **which version
+of the component to build**. A test run combines the two.
+
+| Term | Meaning | Example |
+| --- | --- | --- |
+| Test scenario | One registered cocotb test or pyuvm test class. | Check data transfer under backpressure. |
+| Build configuration | One complete resolved `TestConfig`, including HDL parameters and test settings. | Width 16, control interface enabled. |
+| Test run | One scenario assigned to one configuration. | Check backpressure on that width-16 build. |
+| Configuration job | Generate/build one configuration and process all tests assigned to it. | Build once, then run three scenarios. |
+| Skip condition | Decide whether an assigned test should execute. | Skip register checks when the control interface is disabled. |
+
+One scenario can run on several configurations. Several scenarios can share
+one configuration job. The runner groups by the complete configuration, so
+different test settings can also produce separate jobs even when the HDL
+parameters match.
+
+Three different decisions determine what runs:
+
+| Decision | Where it is defined | What it does |
+| --- | --- | --- |
+| Is this configuration valid? | `TestConfig.__post_init__()` | Reject illegal parameter combinations before building. |
+| Which valid configurations should this scenario cover? | `@parameter_matrix(vary=..., strategy=...)` | Expand the listed parameter domains, then select configurations. Other fields keep their baseline values. |
+| Should this test execute on the selected configuration? | `@cocotb.test(skip=...)` or `@pyuvm.test(skip=...)` | Record `SKIP` instead of executing the test. Conditions can use the configuration loaded in the simulator. |
+
+`exhaustive()` selects every legal combination. `balance()` selects a compact
+set covering every reachable individual parameter value; it does not guarantee
+coverage of every combination. Neither strategy removes a test because of its `skip`
+condition. An illegal configuration is removed from the plan; a skipped test
+remains in the results.
+
+The sequence is:
+
+```text
+Discover scenarios
+  -> expand each scenario's parameter domains
+  -> remove illegal configurations
+  -> select configurations using its strategy
+  -> group tests with the same configuration and build once per group
+  -> evaluate skip conditions in the simulator and run applicable tests
+  -> collect results by scenario and across all test runs
+```
+
+<!-- DIAGRAM: matrix-test-runs — show two scenarios sharing one configuration
+build and one scenario running on multiple builds. Place legality and strategy
+before grouping/building; place skip evaluation inside each simulation. -->
+
+### A small example
+
+Suppose `width` has values 8 and 16, and `control_en` has values False and True.
+That gives **2 × 2 = 4 configurations**. Three scenarios each request
+`exhaustive()` over both parameters; all four combinations are legal.
+
+| Scenario | Planned runs | PASS | SKIP | Reason |
+| --- | ---: | ---: | ---: | --- |
+| Data transfer | 4 | 4 | 0 | Applies to every configuration. |
+| Register access | 4 | 2 | 2 | Skipped on the two configurations without control. |
+| Disabled scenario | 4 | 0 | 4 | Declared with `skip=True`. |
+| **Total** | **12** | **6** | **6** | |
+
+There are **3 scenarios, 4 builds, and 12 planned test runs**. Only 6 test runs
+execute. Every build executes at least the data-transfer scenario, so none
+has all its tests skipped. Assuming the executed tests pass, the footer is:
+
+```text
+Test runs: 12 total | PASS=6 FAIL=0 ERROR=0 SKIP=6
+Build configurations: 4 total | 4 completed with tests | 0 all tests skipped | 0 with errors
+```
+
+If only the register-access scenario were selected, two of the four builds
+would have all their tests skipped. They may still take time to generate and
+compile: runtime skip conditions are evaluated after the build.
+
 ## Keep three kinds of configuration distinct
 
 | Kind | When it changes | Example | Where to keep it |
@@ -86,13 +160,23 @@ strategy, unique configurations after grouping, and the number of discovered
 test cases. Planning imports Python test modules and constructs configuration
 objects; it does not invoke component generation or a simulator.
 
-`discovered tests` includes skipped tests; `planned runs` counts test/configuration
-pairs before simulator-side skip conditions are evaluated. Progress counts
-completed runs, including skips, and lists `PASS`, `FAIL`, `ERROR`, and `SKIP`
-separately. The final summary separates test-run totals from configuration
-totals. A configuration can pass with some tests skipped; `ALL SKIPPED` means
-every test in that configuration was skipped. `Wall time` includes generation,
-compilation, and simulation across parallel workers.
+The plan for the small example above reads:
+
+```text
+Matrix plan
+  test scenarios:       3 discovered
+  candidate test runs:  12
+  legal test runs:      12
+  planned test runs:    12
+  build configurations: 4
+  Counts include tests that may be skipped in simulation.
+```
+
+Candidate, legal, and planned counts are **test/configuration pairs**, summed
+across scenarios. They are not counts of unique builds. Candidate runs are
+counted before legality checks; legal runs before strategy selection; planned
+runs after selection. Skip conditions are evaluated later in the simulator.
+With `balance()`, the planned count can be smaller than the legal count.
 
 Use a glob to select one or more simulator tests before planning:
 
@@ -331,26 +415,55 @@ configuration 7bc421a9
   VideoPacketTest
 ```
 
-That configuration is generated and compiled once. Cocotb filters the
-simulation to the listed tests. The plan therefore reports both unique
-`configs` and total `runs`; these counts answer different questions. A test
-case is one discovered cocotb or pyuvm test. A run is one test case assigned to
-one configuration.
+That configuration is generated and compiled once. Only the listed tests are
+registered for that simulation, preserving their skip conditions. The plan
+therefore reports both `build configurations` and `planned test runs`.
 
 ## Progress, results and logs
 
-Matrix output stays compact:
+Each progress line reports one completed configuration job:
 
 ```text
-[configs 17/35 | runs 49/101] 7bc421a9 PASS  3/3 runs 8.41s
+[completed configs 1/4 | test runs 3/12] 7bc421a9 | job=PASS | tests: PASS=1 FAIL=0 ERROR=0 SKIP=2 | 8.41s
 ```
 
-Successful rows show only a stable short configuration ID. Full parameter lists
-would make a large-IP run unreadable.
+Here one of four jobs has completed, accounting for three of twelve planned
+runs: one passed and two were skipped. The bracketed counters are cumulative;
+the result counts after `tests:` belong only to this job. Skipped and errored
+runs advance the counters too. The short ID identifies the configuration in
+`logs/matrix-results.json`.
+
+`job=PASS` means at least one test passed, none failed or errored, and the job
+completed successfully. `job=SKIP` means all assigned tests were skipped.
+`job=FAIL` indicates test failures; `job=ERROR` indicates a job error such as a
+build failure or missing simulator results. A job can also error after tests
+passed, for example while saving coverage artifacts.
 
 At the end, one table aggregates pass, fail, error and skip counts by test. Full
 parameter values and the saved log path are printed only for failed
 configurations.
+
+| Result column | Meaning for one test run |
+| --- | --- |
+| `PASS` | The simulator reported the test as passed. |
+| `FAIL` | The simulator reported the test as failed. |
+| `ERROR` | The runner could not obtain a valid result for this run, for example because the build failed. |
+| `SKIP` | The test was assigned to this configuration but skipped. |
+| `RUNS` | Sum of all four result columns, including skips and errors. |
+
+The footer's **Test runs** line is the overall test result. The separate
+**Build configurations** line describes jobs:
+
+| Configuration count | Meaning |
+| --- | --- |
+| `completed with tests` | Jobs with status `PASS` or `FAIL`: tests executed and results were collected. This does not mean every test passed; read the test results above. |
+| `all tests skipped` | Jobs with status `SKIP`: no assigned test executed. |
+| `with errors` | Jobs with status `ERROR`, including errors before or after test execution. Inspect the failure details and logs. |
+
+These three counts add up to the number of build configurations. The table's
+simulation and real times are summed per scenario across its runs. `Wall time`
+is elapsed time for the whole matrix, including generation, compilation, and
+simulation across parallel workers; it is not the sum of those table times.
 
 Each job writes into a disposable `.matrix_work/<config-id>` directory.
 Successful logs and builds are removed. A failed job is moved to

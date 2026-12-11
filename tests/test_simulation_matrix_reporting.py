@@ -74,8 +74,11 @@ def test_summary_reports_test_totals_and_failed_configuration(capsys):
 
     output = capsys.readouterr().out
     assert "matrix_tests.test_smoke" in output
-    assert "Test runs: 1 | PASS=0 FAIL=1 ERROR=0 SKIP=0" in output
-    assert "Configurations: 1 | PASS=0 FAIL=1 ERROR=0 ALL SKIPPED=0" in output
+    assert "Test runs: 1 total | PASS=0 FAIL=1 ERROR=0 SKIP=0" in output
+    assert (
+        "Build configurations: 1 total | 1 completed with tests | "
+        "0 all tests skipped | 0 with errors"
+    ) in output
     assert f"{plan.jobs[0].config_id}: matrix_tests.test_smoke" in output
     assert "width=8" in output
 
@@ -128,21 +131,48 @@ def test_progress_reports_completed_configs_and_runs(capsys):
     ProgressReporter(plan).report(job)
 
     assert capsys.readouterr().out == (
-        f"[completed configs 1/1 | runs 1/1] {job.config_id} FAIL  "
-        "PASS=0 FAIL=1 ERROR=0 SKIP=0 0.25s\n"
+        f"[completed configs 1/1 | test runs 1/1] {job.config_id} | job=FAIL | "
+        "tests: PASS=0 FAIL=1 ERROR=0 SKIP=0 | 0.25s\n"
     )
 
 
-def test_summary_separates_skipped_runs_from_skipped_configs(capsys):
-    """A passing build can contain skipped tests without being all skipped."""
+@pytest.mark.parametrize(
+    "job_status, test_status, expected_counts, expected_configs",
+    [
+        (
+            MatrixStatus.PASS, MatrixStatus.PASS,
+            "PASS=1 FAIL=0 ERROR=0 SKIP=1",
+            "1 completed with tests | 0 all tests skipped | 0 with errors",
+        ),
+        (
+            MatrixStatus.FAIL, MatrixStatus.FAIL,
+            "PASS=0 FAIL=1 ERROR=0 SKIP=1",
+            "1 completed with tests | 0 all tests skipped | 0 with errors",
+        ),
+        (
+            MatrixStatus.SKIP, MatrixStatus.SKIP,
+            "PASS=0 FAIL=0 ERROR=0 SKIP=2",
+            "0 completed with tests | 1 all tests skipped | 0 with errors",
+        ),
+        (
+            MatrixStatus.ERROR, MatrixStatus.PASS,
+            "PASS=1 FAIL=0 ERROR=0 SKIP=1",
+            "0 completed with tests | 0 all tests skipped | 1 with errors",
+        ),
+    ],
+)
+def test_summary_separates_runs_from_configs(
+    capsys, job_status, test_status, expected_counts, expected_configs,
+):
+    """Keep test outcomes separate from job completion, skips, and later errors."""
     plan = build_matrix_plan(
         _Config(),
         [MatrixTest("matrix_tests.active"), MatrixTest("matrix_tests.disabled")],
     )
     job = plan.jobs[0]
-    job.status = MatrixStatus.PASS
+    job.status = job_status
     job.results = [
-        MatrixTestResult("matrix_tests.active", MatrixStatus.PASS),
+        MatrixTestResult("matrix_tests.active", test_status),
         MatrixTestResult("matrix_tests.disabled", MatrixStatus.SKIP),
     ]
 
@@ -150,6 +180,6 @@ def test_summary_separates_skipped_runs_from_skipped_configs(capsys):
     ProgressReporter(plan).report(job)
 
     output = capsys.readouterr().out
-    assert "Test runs: 2 | PASS=1 FAIL=0 ERROR=0 SKIP=1" in output
-    assert "Configurations: 1 | PASS=1 FAIL=0 ERROR=0 ALL SKIPPED=0" in output
-    assert f"{job.config_id} PASS  PASS=1 FAIL=0 ERROR=0 SKIP=1" in output
+    assert f"Test runs: 2 total | {expected_counts}" in output
+    assert f"Build configurations: 1 total | {expected_configs}" in output
+    assert f"{job.config_id} | job={job_status} | tests: {expected_counts}" in output
