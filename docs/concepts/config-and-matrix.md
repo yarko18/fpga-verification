@@ -403,6 +403,55 @@ as a replacement for `balance()`.
 Always run `--plan` after changing domains, legality rules or strategy. There is
 no silent maximum and no automatic downgrade from exhaustive to another rule.
 
+### The same test with `balance()` and `exhaustive()`
+
+Consider one data-transfer test with two matrix parameters:
+
+| Parameter | Values, in declaration order | Baseline |
+| --- | --- | --- |
+| `width` | 8, 16, 32 | 8 |
+| `control_en` | False, True | False |
+
+The test declares `vary=("width", "control_en")`. All six combinations are
+legal, and the test has no skip condition. Only the strategy changes:
+
+```python
+@parameter_matrix(vary=("width", "control_en"), strategy=balance())
+```
+
+or:
+
+```python
+@parameter_matrix(vary=("width", "control_en"), strategy=exhaustive())
+```
+
+For this baseline and domain order, the planner selects:
+
+| Width | Control enabled | `balance()` | `exhaustive()` |
+| ---: | --- | --- | --- |
+| 8 | False | Selected | Selected |
+| 8 | True | Not selected | Selected |
+| 16 | False | Not selected | Selected |
+| 16 | True | Selected | Selected |
+| 32 | False | Selected | Selected |
+| 32 | True | Not selected | Selected |
+| **Planned test runs / builds** | | **3 / 3** | **6 / 6** |
+
+`balance()` starts with the baseline `(8, False)`. It then chooses `(16, True)`
+to cover two new values, followed by `(32, False)` to cover the remaining width.
+Both control values and all three widths have now appeared, so selection stops.
+The final control value is chosen by the tie-break rules described above.
+Changing the baseline, domain order, or legality rules can change the selection.
+
+`exhaustive()` checks both control settings at every width. For example, a bug
+that occurs only at width 32 with control enabled is covered by this exhaustive
+plan, but that combination is absent from the balanced plan. Detecting the bug
+still depends on the test's stimulus and checks.
+
+Both plans have **6 candidate and 6 legal test runs**. The planned count is
+**3 for `balance()`** and **6 for `exhaustive()`**. Combinations not selected by
+the strategy produce no test result; they are not reported as `SKIP`.
+
 ## Builds are grouped, not duplicated
 
 The planner first expands each test independently. It then hashes the complete
