@@ -5,6 +5,7 @@ from numbers import Integral
 
 import numpy as np
 
+from fpga_verification._random import as_numpy_rng
 from .integer import unsigned_storage_dtype
 
 
@@ -112,14 +113,25 @@ class QFormat:
     def ones(self, size=None, dtype=None):
         return self.full(size, 1.0, dtype=dtype, raw=False)
 
-    def randomize(self, size=None, raw=True, dtype=None, low=None, high=None):
+    def randomize(
+        self, size=None, raw=True, dtype=None, low=None, high=None, *, rng=None,
+    ):
+        """Draw values using an explicit Python RNG, NumPy RNG, or seed.
+
+        A Python RNG supplies a fresh NumPy child seed per call. If omitted,
+        retain the legacy global NumPy generator for existing callers.
+        """
+        generator = None if rng is None else as_numpy_rng(rng)
         if raw:
             low = 0 if low is None else int(low)
             high = self.mask if high is None else int(high)
             dtype = self.dtype if dtype is None else dtype
-            return np.random.randint(low, high + 1, size=size, dtype=dtype)
+            if generator is None:
+                return np.random.randint(low, high + 1, size=size, dtype=dtype)
+            return generator.integers(low, high, size=size, dtype=dtype, endpoint=True)
 
         low = self.min_float if low is None else float(low)
         high = self.max_float if high is None else float(high)
         dtype = np.float64 if dtype is None else dtype
-        return np.asarray(np.random.uniform(low, high, size=size), dtype=dtype)
+        uniform = np.random.uniform if generator is None else generator.uniform
+        return np.asarray(uniform(low, high, size=size), dtype=dtype)

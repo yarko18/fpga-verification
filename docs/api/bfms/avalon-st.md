@@ -134,6 +134,7 @@ beat is incomplete, it pads unused lanes with zero and drives `empty`.
 | Argument | Default | Meaning |
 | --- | --- | --- |
 | `idle_value` | `"x"` | Values driven while `valid` is low: `"x"` for unknown, `"random"` for random bits, `0` for all zeroes or any nonzero integer for all ones. |
+| `rng` | `None` | Python RNG for `idle_value="random"`, for example `make_rng()`. Defaults to the global Python RNG. |
 
 ### Source methods and state
 

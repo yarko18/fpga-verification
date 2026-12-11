@@ -10,6 +10,7 @@ import numpy as np
 
 from cocotbext.avalon import AvalonFormat
 
+from fpga_verification._random import as_numpy_rng
 from fpga_verification.formats import UIntFormat
 from fpga_verification.video import FrameSize
 
@@ -127,7 +128,11 @@ class VideoFormat(AvalonFormat):
 
 
 class ImageGenerator:
-    """Generate numpy frames for a format and optional default frame size."""
+    """Generate frames using a Python RNG, NumPy RNG, or integer seed.
+
+    A Python RNG, such as ``make_rng()``, supplies a child seed once when this
+    object is created. Keep the image generator to continue its NumPy stream.
+    """
 
     def __init__(self, fmt, rng=None, *, default_size=None):
         if not isinstance(fmt, VideoFormat):
@@ -136,11 +141,7 @@ class ImageGenerator:
         self.default_size = (
             None if default_size is None else _require_frame_size(default_size)
         )
-        self.rng = (
-            rng
-            if isinstance(rng, np.random.Generator)
-            else np.random.default_rng(rng)
-        )
+        self.rng = as_numpy_rng(rng)
 
     def constant(self, size=None, value=0, dtype=None):
         size = self._resolve_size(size)

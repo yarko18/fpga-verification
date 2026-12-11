@@ -83,15 +83,13 @@ test-specific value as a `--seed` replay command.
 seed, whether the initial seed was automatic or explicitly supplied:
 
 ```python
-import cocotb
-
 from fpga_verification.altera.video import ImageGenerator
 from fpga_verification.sim import make_rng
 
 
 # Inside test setup, with layout already resolved:
 rng = make_rng()
-generator = ImageGenerator(layout.input_format, rng=cocotb.RANDOM_SEED)
+generator = ImageGenerator(layout.input_format, rng=rng)
 ```
 
 Create generators during test setup, not at module import time: matrix planning
@@ -128,16 +126,70 @@ creation order then determines which child stream each receives.
 Do not fall back to `secrets` or system entropy when `COCOTB_RANDOM_SEED` is
 absent from the environment: cocotb has already selected the run's seed.
 `random.Random()` and NumPy's `default_rng()` without a seed also create
-independent randomness. `ImageGenerator` uses NumPy and needs an explicit
-`rng=cocotb.RANDOM_SEED` when generating reproducible random frames; seeding
-Python's global `random` alone does not seed it. Derive separate random streams
-deterministically from the run seed when needed.
+independent randomness. Use `make_rng()` as the common factory and pass its
+result explicitly to each consumer:
 
-`make_rng()` returns a Python RNG, which cannot be passed to `ImageGenerator`.
-For a class using NumPy, accept a `numpy.random.Generator` and construct it in
-test setup with `np.random.default_rng(cocotb.RANDOM_SEED)`. `ImageGenerator`
-accepts either such a NumPy generator or an integer seed. Legacy `np.random.*`
-calls use another global generator and are not seeded automatically by cocotb.
+| Consumer | Usage | What uses the supplied RNG |
+| --- | --- | --- |
+| Python choices | `rng.randint(1, 64)`, `rng.choice(values)`, `rng.shuffle(values)` | The returned object is an ordinary `random.Random`. |
+| Images | `ImageGenerator(fmt, rng=rng)` | Derives a NumPy child seed once at construction, then reuses that array generator. |
+| Fixed-point values | `qformat.randomize(shape, rng=rng)` | Derives a fresh NumPy child seed for each call. No global NumPy seeding is needed. |
+| VIP traffic | `VIPAgent(..., randomize=True, rng=rng)` | Source/sink pauses and random source idle values. |
+| Avalon-MM memory | `AvalonMMMemoryBFM(..., randomize=True, rng=rng)` | Random wait states; the backing memory supplies the data. |
+| Avalon-ST source | `AvalonSTSource(..., idle_value="random", rng=rng)` | Idle data and sidebands. Custom pause generators need their own explicit RNG. |
+
+`randomize` remains a boolean switch; `rng` supplies randomness. The Avalon BFM
+arguments require `cocotbext-avalon>=0.1.3` and accept ordinary Python RNGs, so
+that package does not depend on `fpga-verification`.
+
+For code that currently uses `import random`, call methods on the created RNG:
+
+```python
+import random
+
+from fpga_verification.sim import make_rng
+
+
+# Inside test setup; the annotation is optional.
+rng: random.Random = make_rng()
+length = rng.randint(1, 64)
+mode = rng.choice(("normal", "bypass"))
+```
+
+Calling `random.randint(...)` instead would still use Python's global RNG.
+The factory does not replace or reseed that module. Cocotb seeds the global
+Python RNG, but does not seed legacy global `np.random.*` calls.
+
+Existing APIs remain compatible: image and fixed-point generators also accept
+integer seeds or NumPy `Generator` objects. Without `rng`, `ImageGenerator`
+creates an independently seeded NumPy generator, while `QFormat.randomize()`
+retains legacy global NumPy behavior. Supply `rng` for reproducible stimulus.
+BFMs without `rng` retain the global Python RNG. Moving from an integer image
+seed to a Python RNG changes the generated image sequence, because the latter
+derives a child seed; both forms are reproducible.
+
+For a new class using NumPy, derive a child generator once in its constructor:
+
+```python
+import numpy as np
+
+
+class NoiseGenerator:
+    def __init__(self, *, rng):
+        self.rng = np.random.default_rng(rng.getrandbits(128))
+
+    def samples(self, count):
+        return self.rng.normal(size=count)
+
+
+# Inside test setup:
+noise = NoiseGenerator(rng=make_rng())
+```
+
+Matrix selection runs before cocotb starts. Keep the explicit seed in
+`random_subset(count=4, seed=123)`; internally it uses `make_rng(123)`.
+The runner's `--seed` controls simulation stimulus, not the set of selected
+configurations.
 
 Record the resolved configuration too. The same seed with a different width
 or a changed stimulus algorithm need not produce the same transactions.

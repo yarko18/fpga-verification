@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 import logging
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 
@@ -15,6 +17,8 @@ from fpga_verification.altera.video import (
     VideoFormat,
 )
 from fpga_verification.altera.video.uvm import VIPItem, VIPSequence
+from fpga_verification.altera.video.uvm import agent as agent_module
+from fpga_verification.sim import make_rng
 
 
 def _video_packet(fmt, size):
@@ -122,3 +126,39 @@ def test_item_and_sequence_preserve_packets():
 
     with pytest.raises(TypeError, match="VIPPacket"):
         VIPItem(object())
+
+
+def test_agent_rng(monkeypatch):
+    """Use the supplied RNG for both pause paths and source idle values."""
+    source = SimpleNamespace(set_pause_generator=Mock())
+    sink = SimpleNamespace(set_pause_generator=Mock())
+    source_factory = Mock(return_value=source)
+    monkeypatch.setattr(agent_module, "AvalonSTSource", source_factory)
+    monkeypatch.setattr(agent_module, "AvalonSTSink", Mock(return_value=sink))
+    bus = SimpleNamespace(data=bytearray(8))
+    rng = make_rng(123)
+    expected = make_rng(123)
+    agent = agent_module.VIPAgent(
+        "random_agent", None, clock=object(), reset=None,
+        source_bus=bus, sink_bus=bus, source_fmt=VideoFormat(8),
+        randomize=True, idle_value="random", rng=rng,
+    )
+
+    agent.build_phase()
+    agent.sink_monitor.build_phase()
+    assert source_factory.call_args.kwargs["rng"] is rng
+    for bfm in (source, sink):
+        pauses = bfm.set_pause_generator.call_args.args[0]
+        assert [next(pauses) for _ in range(16)] == [
+            expected.random() < 0.25 for _ in range(16)
+        ]
+
+    agent.set_randomize(False)
+    assert source.set_pause_generator.call_args.args == (None,)
+    assert sink.set_pause_generator.call_args.args == (None,)
+    agent.set_randomize(True)
+    for bfm in (source, sink):
+        pauses = bfm.set_pause_generator.call_args.args[0]
+        assert [next(pauses) for _ in range(16)] == [
+            expected.random() < 0.25 for _ in range(16)
+        ]

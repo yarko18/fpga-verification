@@ -145,6 +145,7 @@ a subclass implements `read_word(address, byteenable)` and
 | `record_transactions` | `False` | Appends accepted beats to `read_transactions` and `write_transactions`. |
 | `packet_logging`, `packet_log_level` | `False`, `logging.INFO` | Controls per-beat logging. |
 | `randomize` | `False` | Starts with a random wait-state generator using a 25 percent pause probability. |
+| `rng` | `None` | Python RNG for random wait states, for example `make_rng()`. Defaults to the global Python RNG. Inherited by `AvalonMMMemoryBFM`. |
 | `logger` | interface logger | Optional logger instance. |
 
 ### Methods and state

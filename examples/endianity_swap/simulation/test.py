@@ -17,6 +17,7 @@ from fpga_verification.sim import (
     balance,
     exhaustive,
     load_test_config,
+    make_rng,
     parameter_matrix,
 )
 
@@ -42,7 +43,7 @@ class EndianitySwapIPTest(uvm_test):
         # with the runner's --seed option.
         self.gen = ImageGenerator(
             self.env.layout.input_format,
-            rng=cocotb.RANDOM_SEED,
+            rng=make_rng(),
         )
 
     async def body(self):

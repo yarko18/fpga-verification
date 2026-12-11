@@ -10,13 +10,13 @@ import hashlib
 import importlib
 import itertools
 import json
-import random
 from collections import Counter
 from dataclasses import dataclass, field, fields
 from enum import Enum
 from typing import Sequence
 
 from .config import _MATRIX_VALUES_METADATA, ComponentConfig
+from .random import make_rng
 
 
 class _StrategyKind(Enum):
@@ -362,7 +362,7 @@ def _select_configs(
     if strategy.kind is _StrategyKind.RANDOM:
         assert strategy.count is not None
         count = min(strategy.count, len(configs))
-        indexes = random.Random(strategy.seed).sample(range(len(configs)), count)
+        indexes = make_rng(strategy.seed).sample(range(len(configs)), count)
         return [configs[index] for index in indexes]
     raise AssertionError(f"Unsupported matrix strategy: {strategy.kind}")
 

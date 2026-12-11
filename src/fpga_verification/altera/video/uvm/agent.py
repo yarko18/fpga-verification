@@ -4,7 +4,7 @@
 """Altera Avalon-ST Video pyuvm agent."""
 
 import logging
-from random import random
+import random
 
 import cocotb
 from cocotb.triggers import Edge, Event
@@ -37,9 +37,10 @@ from cocotbext.avalon import (
 from fpga_verification.altera.video import VideoFormat
 
 
-def _random_pause_generator():
+def _random_pause_generator(rng=None):
+    rng = random if rng is None else rng
     while True:
-        yield random() < 0.25
+        yield rng.random() < 0.25
 
 
 def _bus_label(bus):
@@ -152,6 +153,7 @@ def _make_vip_source(
     ready_latency=0,
     ready_allowance=None,
     idle_value=0,
+    rng=None,
 ):
     _validate_vip_bus(bus, "VIP source bus", fmt)
     return AvalonSTSource(
@@ -160,6 +162,7 @@ def _make_vip_source(
         clock,
         reset=reset,
         idle_value=idle_value,
+        rng=rng,
         **_bfm_kwargs(reset_active_level, ready_latency, ready_allowance),
     )
 
@@ -278,6 +281,7 @@ class VIPMonitor(uvm_monitor):
         packet_logging=False,
         packet_log_level=logging.INFO,
         packet_log_action="got",
+        rng=None,
     ):
         super().__init__(name, parent)
         if not isinstance(fmt, VideoFormat):
@@ -291,6 +295,7 @@ class VIPMonitor(uvm_monitor):
         self.fmt = fmt
         self.drive_ready = drive_ready
         self.randomize = randomize
+        self.rng = rng
         self.packet_logging = bool(packet_logging)
         self.packet_log_level = _normalize_log_level(packet_log_level)
         self.packet_log_action = str(packet_log_action)
@@ -311,7 +316,7 @@ class VIPMonitor(uvm_monitor):
                 self.ready_allowance,
             )
             if self.randomize:
-                self.monitor.set_pause_generator(_random_pause_generator())
+                self.monitor.set_pause_generator(_random_pause_generator(self.rng))
         else:
             self.monitor = _make_vip_monitor(
                 self.bus,
@@ -394,6 +399,7 @@ class VIPAgent(uvm_agent):
         is_active=uvm_active_passive_enum.UVM_ACTIVE,
         packet_logging=False,
         packet_log_level=logging.INFO,
+        rng=None,
     ):
         super().__init__(name, parent)
         if source_bus is None and sink_bus is None:
@@ -421,6 +427,7 @@ class VIPAgent(uvm_agent):
         self.sink_bus = sink_bus
         self.sink_fmt = sink_fmt
         self.randomize = randomize
+        self.rng = rng
         self._requested_is_active = is_active
         self.packet_logging = bool(packet_logging)
         self.packet_log_level = _normalize_log_level(packet_log_level)
@@ -467,6 +474,7 @@ class VIPAgent(uvm_agent):
                 packet_logging=self.packet_logging,
                 packet_log_level=self.packet_log_level,
                 packet_log_action="got",
+                rng=self.rng,
             )
 
         if self.active() and self.source_bus is not None:
@@ -479,9 +487,10 @@ class VIPAgent(uvm_agent):
                 self.ready_latency,
                 self.ready_allowance,
                 self.idle_value,
+                rng=self.rng,
             )
             if self.randomize:
-                self.source.set_pause_generator(_random_pause_generator())
+                self.source.set_pause_generator(_random_pause_generator(self.rng))
             self.sequencer = uvm_sequencer("sequencer", self)
             self.source_driver = VIPDriver(
                 "source_driver",
@@ -515,14 +524,14 @@ class VIPAgent(uvm_agent):
 
     def set_randomize(self, enable):
         self.randomize = bool(enable)
-        pause_generator = _random_pause_generator() if self.randomize else None
+        pause_generator = _random_pause_generator(self.rng) if self.randomize else None
         if self.source is not None:
             self.source.set_pause_generator(pause_generator)
         if self.sink_monitor is not None and self.sink_monitor.monitor is not None:
             self.sink_monitor.randomize = self.randomize
             if self.sink_monitor.drive_ready:
                 pause_generator = (
-                    _random_pause_generator() if self.randomize else None
+                    _random_pause_generator(self.rng) if self.randomize else None
                 )
                 self.sink_monitor.monitor.set_pause_generator(pause_generator)
 

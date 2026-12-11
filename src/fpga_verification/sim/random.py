@@ -15,6 +15,10 @@ def make_rng(seed: int | None = None) -> Random:
 
     Each call creates a new generator. Calls with the same seed start the
     same sequence; retain the returned generator for subsequent draws.
+
+    Pass this object as ``rng`` to image generators, fixed-point randomization,
+    VIP agents, or Avalon BFMs. Array generators derive NumPy child streams
+    from it; callers need no global ``numpy.random.seed`` initialization.
     """
     if seed is None:
         import cocotb

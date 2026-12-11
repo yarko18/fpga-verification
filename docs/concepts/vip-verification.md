@@ -180,6 +180,12 @@ self.data_agent.set_randomize(True)
 self.data_agent.set_packet_logging(True)
 ```
 
+Pass `rng=make_rng()` to `VIPAgent` to use an explicit generator for source and
+sink pauses and random source idle values. `randomize` remains a boolean switch.
+Without `rng`, the agent keeps using Python's global RNG, seeded by cocotb.
+See [random inputs](test-design.md#directed-and-random-inputs) for shared and
+separate streams.
+
 `set_packet_logging(enable, level=None)` affects packet summaries from the
 driver and monitors. `cancel_bfms()` stops the source and monitor background
 tasks. `clear_bfms()` clears queued source data and monitor protocol state; it
