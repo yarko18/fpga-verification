@@ -14,14 +14,14 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Topic :: Scientific/Engineering :: Electronic Design Automation (EDA)",
 ]
-version = "1.4.2"
+version = "1.5.0"
 description = "Reusable FPGA simulation and hardware-in-the-loop verification tools"
 readme = "README.md"
 requires-python = ">=3.10,<3.14"
 dependencies = [
     "numpy",
     "cocotb==2.0.1",
-    "cocotbext-avalon>=0.1.3",
+    "cocotbext-avalon>=0.2.0,<0.3.0",
     "pyuvm==4.0.1",
     "pytest",
     "tabulate>=0.9,<1",
