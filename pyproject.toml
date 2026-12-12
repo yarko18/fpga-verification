@@ -49,6 +49,9 @@ Changelog = "https://github.com/yarko18/fpga-verification/blob/main/CHANGELOG.md
 Source = "https://github.com/yarko18/fpga-verification"
 Issues = "https://github.com/yarko18/fpga-verification/issues"
 
+[project.scripts]
+fpga-coverage-report = "fpga_verification.sim.coverage_report:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

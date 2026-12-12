@@ -53,6 +53,17 @@ for examples and the distinction between Python and NumPy generators.
         - get_functional_coverage_session
         - report_functional_coverage
 
+The runner creates offline HTML alongside XML. See
+[reading reports](../concepts/coverage.md#open-the-report) for units, weights,
+thresholds and matrix status meanings. `CoverageScope.item()` accepts optional
+`unit` and `description` arguments for custom coverpoints.
+
+::: fpga_verification.sim.coverage_report
+    options:
+      show_root_heading: true
+      members:
+        - write_coverage_html
+
 ## Agents
 
 ::: fpga_verification.sim.agents

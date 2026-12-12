@@ -261,7 +261,7 @@ def _rtl_test_cocotb(
         if results and all(result.status is MatrixStatus.SKIP for result in results):
             # No test environment was built, so no coverage report is expected.
             return
-    finalize_functional_coverage(extra_env)
+    finalize_functional_coverage(extra_env, html=matrix_tests is None)
 
 
 def _run_rtl_matrix(

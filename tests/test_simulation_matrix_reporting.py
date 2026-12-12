@@ -183,3 +183,25 @@ def test_summary_separates_runs_from_configs(
     assert f"Test runs: 2 total | {expected_counts}" in output
     assert f"Build configurations: 1 total | {expected_configs}" in output
     assert f"{job.config_id} | job={job_status} | tests: {expected_counts}" in output
+
+
+def test_coverage_manifest_records_current_artifacts(tmp_path):
+    """Manifest records test outcomes and XML identity only for successful jobs."""
+    import hashlib
+
+    plan = _failed_plan()
+    job = plan.jobs[0]
+    job.status = MatrixStatus.PASS
+    job.results[0].status = MatrixStatus.PASS
+    report = tmp_path / "logs/coverage/matrix" / f"{job.config_id}.xml"
+    report.parent.mkdir(parents=True)
+    report.write_text('<top size="0" coverage="0"/>')
+    result = json.loads(write_results(tmp_path, plan, functional_coverage=True).read_text())[0]
+    assert result["coverage"] == f"coverage/matrix/{job.config_id}.xml"
+    assert result["coverage_sha256"] == hashlib.sha256(report.read_bytes()).hexdigest()
+    assert result["tests"] == [{"name": job.tests[0], "status": "PASS"}]
+    assert list(result)[-1] == "config"
+    job.status = MatrixStatus.SKIP
+    result = json.loads(write_results(tmp_path, plan, functional_coverage=True).read_text())[0]
+    assert result["coverage"] is None
+    assert result["coverage_sha256"] is None

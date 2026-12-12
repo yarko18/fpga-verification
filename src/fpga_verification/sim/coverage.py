@@ -10,6 +10,7 @@ single simulation and across independently compiled parameter-matrix jobs.
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import itertools
 import json
@@ -50,6 +51,7 @@ _ModelT = TypeVar("_ModelT")
 _runtime_started = False
 _sessions: dict[str, "FunctionalCoverageSession"] = {}
 _models: dict[tuple[str, str], object] = {}
+_point_metadata: dict[str, dict[str, str]] = {}
 
 
 def functional_coverage_enabled(
@@ -93,6 +95,7 @@ def functional_coverage_environment(
         metadata = report.with_suffix(".json")
         report.unlink(missing_ok=True)
         metadata.unlink(missing_ok=True)
+        report.with_suffix(".html").unlink(missing_ok=True)
         resolved[FUNCTIONAL_COVERAGE_FILE_ENV] = str(report)
         resolved[FUNCTIONAL_COVERAGE_METADATA_ENV] = str(metadata)
         resolved[FUNCTIONAL_COVERAGE_MANAGED_ENV] = "1"
@@ -121,10 +124,32 @@ class CoverageScope:
             raise ValueError("coverage child name must be a Python identifier")
         return CoverageScope(f"{self.path}.{name}")
 
-    def item(self, name: str) -> str:
+    def item(
+        self, name: str, *, unit: str | None = None,
+        description: str | None = None,
+    ) -> str:
+        """Name a coverpoint and optionally describe what its hits measure."""
         if not name.isidentifier():
             raise ValueError("coverage item name must be a Python identifier")
-        return f"{self.path}.{name}"
+        path = f"{self.path}.{name}"
+        details = {
+            key: value for key, value in
+            (("unit", unit), ("description", description)) if value is not None
+        }
+        if any(
+            not isinstance(value, str) or not value.strip()
+            for value in details.values()
+        ):
+            raise ValueError("coverage unit and description must be nonempty strings")
+        if details:
+            previous = _point_metadata.setdefault(path, {})
+            if any(
+                key in previous and previous[key] != value
+                for key, value in details.items()
+            ):
+                raise ValueError(f"Conflicting coverage descriptions for {path}")
+            previous.update(details)
+        return path
 
 
 class CoverageGroup(Subscriber[Any]):
@@ -213,7 +238,11 @@ class ParameterCoverage(CoverageGroup):
         domains = _matrix_domains(config, names)
         points = [
             CoverPoint(
-                scope.item(name),
+                scope.item(
+                    name, unit="configuration samples",
+                    description="Observed parameter values across the suite, not "
+                    "all combinations. One build normally covers one value.",
+                ),
                 xf=lambda sampled, field_name=name: getattr(sampled, field_name),
                 bins=list(domains[name]),
             )
@@ -234,7 +263,11 @@ class ParameterCoverage(CoverageGroup):
             # bins avoids CoverCross's quadratic scan of ignored combinations.
             cross_items.append(
                 CoverPoint(
-                    scope.item(cross_name),
+                    scope.item(
+                        cross_name, unit="configuration samples",
+                        description="Observed legal combinations of: "
+                        + ", ".join(cross_names),
+                    ),
                     xf=lambda sampled, field_names=cross_names: tuple(
                         getattr(sampled, name) for name in field_names
                     ),
@@ -303,6 +336,7 @@ def get_functional_coverage_session(
         from cocotb_coverage.coverage import coverage_db
 
         coverage_db.clear()
+        _point_metadata.clear()
         _runtime_started = True
     scope = root if isinstance(root, CoverageScope) else CoverageScope(root)
     if scope.path not in _sessions:
@@ -318,6 +352,7 @@ def reset_functional_coverage() -> None:
     coverage_db.clear()
     _models.clear()
     _sessions.clear()
+    _point_metadata.clear()
     _runtime_started = False
 
 
@@ -355,12 +390,25 @@ def _write_policy(
     requirements: Mapping[str, float],
     report_bins: Sequence[str],
 ) -> None:
+    from cocotb_coverage.coverage import coverage_db
+
+    # XML uses a synthetic top prefix when the declarations have no top node.
+    prefix = "" if "top" in coverage_db else "top."
+    points = {
+        prefix + name: {
+            **_point_metadata.get(name, {}),
+            "kind": type(point).__name__,
+        }
+        for name, point in coverage_db.items()
+        if type(point).__name__ != "CoverItem"
+    }
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         json.dumps(
             {
                 "requirements": dict(requirements),
                 "report_bins": list(report_bins),
+                "points": points,
             },
             indent=2,
             sort_keys=True,
@@ -368,6 +416,24 @@ def _write_policy(
         + "\n",
         encoding="utf-8",
     )
+
+
+def _annotate_xml(report: Path, points: Mapping[str, Mapping[str, str]]) -> None:
+    """Keep units and descriptions in the portable XML as well as its policy."""
+    from .coverage_report import recalculate_totals
+
+    tree = ET.parse(report)
+    for element in tree.getroot().iter():
+        element.attrib.update(points.get(element.get("abs_name", ""), {}))
+    recalculate_totals(tree.getroot())
+    tree.write(report, encoding="utf-8", xml_declaration=True)
+
+
+def _write_html(report: Path, logger, *, matrix_results=None) -> None:
+    from .coverage_report import write_coverage_html
+
+    output = write_coverage_html(report, matrix_results=matrix_results)
+    logger(f"Functional coverage HTML: {output}")
 
 
 def _read_percentages(
@@ -496,11 +562,15 @@ def report_functional_coverage(
         coverage_db.report_coverage(logger, bins=True, node=node)
     coverage_db.export_to_xml(filename=report)
     _write_policy(metadata, resolved_requirements, report_bins)
+    policy = json.loads(metadata.read_text(encoding="utf-8"))
+    _annotate_xml(report, policy["points"])
     if (
         environ.get(FUNCTIONAL_COVERAGE_MANAGED_ENV) == "1"
         and not log_details
     ):
         return float(coverage_db[node].cover_percentage)
+    if environ.get(FUNCTIONAL_COVERAGE_MANAGED_ENV) != "1":
+        _write_html(report, logger)
     percentages = _check_requirements(
         report,
         resolved_requirements,
@@ -515,6 +585,8 @@ def finalize_functional_coverage(
     *,
     logger: Callable[[str], object] = print,
     enforce: bool | None = None,
+    html: bool = True,
+    matrix_results: str | Path | None = None,
 ) -> dict[str, float] | None:
     """Validate runner-managed output after a simulator process exits."""
     if not functional_coverage_enabled(environ):
@@ -541,6 +613,8 @@ def finalize_functional_coverage(
     }
     if enforce is None:
         enforce = environ.get(FUNCTIONAL_COVERAGE_DEFER_ENV) != "1"
+    if html:
+        _write_html(report, logger, matrix_results=matrix_results)
     percentages = _check_requirements(
         report,
         requirements,
@@ -557,6 +631,7 @@ def merge_functional_coverage(
     *,
     logger: Callable[[str], object] = print,
     enforce: bool = True,
+    matrix_results: str | Path | None = None,
 ) -> dict[str, float]:
     """Merge compatible job databases and optionally enforce their policy."""
     from cocotb_coverage.coverage import merge_coverage
@@ -570,15 +645,37 @@ def merge_functional_coverage(
         if not report.is_file() or not metadata.is_file():
             raise RuntimeError(f"Incomplete functional coverage artifact: {report}")
         policies.append(json.loads(metadata.read_text(encoding="utf-8")))
-    if any(policy != policies[0] for policy in policies[1:]):
+    policy = {
+        key: policies[0][key] for key in ("requirements", "report_bins")
+    }
+    if any(
+        any(item.get(key) != value for key, value in policy.items())
+        for item in policies[1:]
+    ):
         raise RuntimeError("Matrix coverage jobs declared incompatible policies")
+    points = {}
+    for item in policies:
+        for name, details in item.get("points", {}).items():
+            if name in points and points[name] != details:
+                raise RuntimeError(f"Incompatible coverage descriptions for {name}")
+            points[name] = details
+    policy["points"] = points
 
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     merge_coverage(logger, str(output), *(str(report) for report in reports))
+    _annotate_xml(output, points)
+    if matrix_results is not None:
+        matrix_results = Path(matrix_results).resolve()
+        policy["matrix_results"] = os.path.relpath(
+            matrix_results, output.parent.resolve(),
+        )
+        policy["matrix_results_sha256"] = hashlib.sha256(
+            matrix_results.read_bytes(),
+        ).hexdigest()
     metadata = output.with_suffix(".json")
     metadata.write_text(
-        json.dumps(policies[0], indent=2, sort_keys=True) + "\n",
+        json.dumps(policy, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
     environment = {
@@ -590,4 +687,5 @@ def merge_functional_coverage(
         environment,
         logger=logger,
         enforce=enforce,
+        matrix_results=matrix_results,
     ) or {}

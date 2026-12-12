@@ -195,3 +195,61 @@ def test_runner_prints_only_hit_bins_requested_by_the_model(tmp_path):
     assert "Covered bins for top.parameters.configuration" in output
     assert "(16, 2)" in output
     assert "(8, 1)" not in output
+
+
+@requires_cocotb_coverage
+def test_reports_preserve_units_and_generate_html(tmp_path):
+    """The host produces readable HTML and retains sampling units in XML."""
+    report = tmp_path / "coverage.xml"
+    _write_parameter_report(report, [_Config()])
+    finalize_functional_coverage(_managed_environment(report), logger=lambda _: None)
+    width = next(node for node in ET.parse(report).getroot().iter()
+                 if node.get("abs_name") == "top.parameters.width")
+    assert width.get("unit") == "configuration samples"
+    assert width.get("kind") == "CoverPoint"
+    assert report.with_suffix(".html").is_file()
+
+
+@requires_cocotb_coverage
+def test_html_survives_threshold_failure(tmp_path):
+    """An unmet suite threshold still leaves the report needed to inspect it."""
+    import json
+
+    report = tmp_path / "coverage.xml"
+    _write_parameter_report(report, [_Config()])
+    metadata = report.with_suffix(".json")
+    policy = json.loads(metadata.read_text())
+    policy["requirements"] = {"top.parameters": 100}
+    metadata.write_text(json.dumps(policy))
+    with pytest.raises(AssertionError, match="requirement failed"):
+        finalize_functional_coverage(_managed_environment(report), logger=lambda _: None)
+    assert report.with_suffix(".html").is_file()
+
+
+@requires_cocotb_coverage
+def test_merge_recalculates_check_failures(tmp_path):
+    """Merged FAIL observations invalidate a previously passing CoverCheck."""
+    from cocotb_coverage.coverage import CoverCheck
+    from fpga_verification.sim.coverage import CoverageGroup
+
+    reports = []
+    for index, value in enumerate((True, False)):
+        reset_functional_coverage()
+        report = tmp_path / f"check{index}.xml"
+        scope = CoverageScope("top.checks")
+        collector = CoverageGroup(CoverCheck(
+            scope.item("result", unit="checks"),
+            f_pass=lambda passed: passed,
+            f_fail=lambda passed: not passed,
+            weight=3,
+        ))
+        collector.write(value)
+        report_functional_coverage(
+            lambda _: None, node="top.checks", minimum=0,
+            environ=_managed_environment(report),
+        )
+        reports.append(report)
+    merged = tmp_path / "merged.xml"
+    percentages = merge_functional_coverage(reports, merged, logger=lambda _: None)
+    assert percentages["top.checks"] == 0
+    assert ET.parse(merged).getroot().get("coverage") == "0"

@@ -450,3 +450,32 @@ def test_process_registry_stops_current_and_late_processes(monkeypatch):
 
     assert set(terminated[0]) == {first, second}
     assert terminated[1] == (late,)
+
+
+def test_skipped_matrix_removes_previous_measurement(monkeypatch, tmp_path):
+    """An all-skipped rerun cannot leave a previous merged XML looking current."""
+    plan = _plan(1)
+    job = plan.jobs[0]
+    job.status = MatrixStatus.SKIP
+    job.results = [MatrixTestResult(job.tests[0], MatrixStatus.SKIP)]
+    merged = tmp_path / "logs/functional_coverage.xml"
+    merged.parent.mkdir(parents=True)
+    merged.write_text('<top size="1" coverage="1"/>')
+    child = tmp_path / "logs/coverage/matrix" / f"{job.config_id}.xml"
+    child.parent.mkdir(parents=True)
+    child.write_text(merged.read_text())
+    monkeypatch.setattr(
+        "fpga_verification.sim._matrix_execution.plan_test_module",
+        lambda *args: plan,
+    )
+    monkeypatch.setattr(
+        "fpga_verification.sim._matrix_execution._run_jobs",
+        lambda *args, **kwargs: False,
+    )
+    run_matrix(
+        project_root=tmp_path, baseline=_Config(), test_module="matrix_tests",
+        script=_context(tmp_path).script, functional_coverage=True,
+    )
+    assert not merged.exists()
+    assert not child.exists()
+    assert "All tests skipped" in merged.with_suffix(".html").read_text()

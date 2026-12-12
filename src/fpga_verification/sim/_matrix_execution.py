@@ -396,10 +396,21 @@ def run_matrix(
         functional_coverage=functional_coverage,
     )
 
+    if functional_coverage:
+        # Clear only artifacts this plan owns. Other IDs can remain on disk,
+        # but are never included in the manifest or its HTML comparison.
+        reports = [project_root / DEFAULT_FUNCTIONAL_COVERAGE_FILE]
+        reports.extend(_matrix_coverage_path(context, job) for job in plan.jobs)
+        for report in reports:
+            for suffix in (".xml", ".json", ".html"):
+                report.with_suffix(suffix).unlink(missing_ok=True)
+
     start = time.monotonic()
     interrupted = _run_jobs(plan, context, jobs=jobs)
     elapsed = time.monotonic() - start
-    results_path = write_results(project_root, plan)
+    results_path = write_results(
+        project_root, plan, functional_coverage=functional_coverage,
+    )
     print_summary(
         plan,
         elapsed,
@@ -419,7 +430,17 @@ def run_matrix(
             [_matrix_coverage_path(context, job) for job in coverage_jobs],
             coverage_path,
             enforce=not bool(test_patterns),
+            matrix_results=results_path,
         )
+    elif functional_coverage:
+        from .coverage_report import write_coverage_html
+
+        output = write_coverage_html(
+            None,
+            (project_root / DEFAULT_FUNCTIONAL_COVERAGE_FILE).with_suffix(".html"),
+            matrix_results=results_path,
+        )
+        print(f"Functional coverage HTML: {output}", flush=True)
     if failed or interrupted:
         raise SystemExit(1)
     return plan

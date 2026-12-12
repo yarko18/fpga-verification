@@ -29,6 +29,14 @@ DEFAULT_BACKPRESSURE_BINS = {
 }
 """Default bins for completed transfers' backpressure duration in cycles."""
 
+DEFAULT_READY_LOW_BINS = {
+    "one": (1, 1),
+    "short": (2, 3),
+    "medium": (4, 7),
+    "long": (8, None),
+}
+"""Default bins for completed, nonempty intervals with raw ready deasserted."""
+
 
 @dataclass(frozen=True)
 class AvalonSTCycleSample:
@@ -44,7 +52,10 @@ class AvalonSTCycleCoverage(Subscriber[AvalonSTCycleSample]):
 
     ``write`` accepts one sample per active clock edge. For ``ready_latency=1``,
     the previous cycle's raw ``ready`` value qualifies the current transfer,
-    matching the RL=1/RA=1 mode supported by ``cocotbext-avalon``.
+    matching the RL=1/RA=1 mode supported by ``cocotbext-avalon``. Beat wait
+    coverage is only meaningful for RL=0 and is omitted for RL=1. Optional
+    ready-low coverage measures receiver pauses independently of valid; it
+    does not establish whether the source had pending data.
     """
 
     def __init__(
@@ -55,6 +66,8 @@ class AvalonSTCycleCoverage(Subscriber[AvalonSTCycleSample]):
         expected_states: Sequence[str] | None = None,
         backpressure_bins: Mapping[str, tuple[int, int | None]] | None = None,
         include_backpressure: bool = True,
+        include_ready_low: bool = False,
+        ready_low_bins: Mapping[str, tuple[int, int | None]] | None = None,
     ):
         if ready_latency not in (0, 1):
             raise ValueError("ready_latency must be 0 or 1")
@@ -63,6 +76,7 @@ class AvalonSTCycleCoverage(Subscriber[AvalonSTCycleSample]):
         self.ready_latency = ready_latency
         self._effective_ready_latency = ready_latency
         self.include_backpressure = include_backpressure
+        self.include_ready_low = include_ready_low
         self._expected_states = (
             None if expected_states is None else tuple(expected_states)
         )
@@ -72,9 +86,15 @@ class AvalonSTCycleCoverage(Subscriber[AvalonSTCycleSample]):
             else backpressure_bins
         )
         self._validate_backpressure_bins(self._backpressure_bins)
+        self._ready_low_bins = dict(
+            DEFAULT_READY_LOW_BINS if ready_low_bins is None else ready_low_bins
+        )
+        self._validate_backpressure_bins(self._ready_low_bins, start=1)
 
         self._cycle_group: CoverageGroup | None = None
         self._backpressure_group: CoverageGroup | None = None
+        self._ready_low_group: CoverageGroup | None = None
+        self._ready_low_cycles = 0
         self._previous_ready = False
         self._stalled_cycles = 0
         self._monitor_started = False
@@ -83,10 +103,12 @@ class AvalonSTCycleCoverage(Subscriber[AvalonSTCycleSample]):
     @staticmethod
     def _validate_backpressure_bins(
         bins: Mapping[str, tuple[int, int | None]],
+        *,
+        start: int = 0,
     ) -> None:
         if not bins:
             raise ValueError("backpressure_bins must not be empty")
-        previous_high = -1
+        previous_high = start - 1
         entries = tuple(bins.items())
         for index, (name, bounds) in enumerate(entries):
             if not isinstance(name, str) or not name:
@@ -102,7 +124,7 @@ class AvalonSTCycleCoverage(Subscriber[AvalonSTCycleSample]):
                 )
             low, high = bounds
             if low != previous_high + 1:
-                raise ValueError("backpressure bins must be contiguous from zero")
+                raise ValueError(f"duration bins must be contiguous from {start}")
             if high is None:
                 if index != len(entries) - 1:
                     raise ValueError("only the last backpressure bin may be open-ended")
@@ -134,6 +156,7 @@ class AvalonSTCycleCoverage(Subscriber[AvalonSTCycleSample]):
         expected_states: Sequence[str],
         *,
         include_backpressure: bool = True,
+        include_ready_low: bool = False,
     ) -> None:
         from cocotb_coverage.coverage import CoverPoint
 
@@ -152,7 +175,10 @@ class AvalonSTCycleCoverage(Subscriber[AvalonSTCycleSample]):
 
         self._cycle_group = CoverageGroup(
             CoverPoint(
-                self.scope.item("cycle_state"),
+                self.scope.item(
+                    "cycle_state", unit="cycles",
+                    description="Raw ready/valid pin combinations, excluding reset.",
+                ),
                 bins=list(states),
             )
         )
@@ -160,11 +186,41 @@ class AvalonSTCycleCoverage(Subscriber[AvalonSTCycleSample]):
             stall_bins = tuple(self._backpressure_bins)
             self._backpressure_group = CoverageGroup(
                 CoverPoint(
-                    self.scope.item("backpressure_cycles"),
+                    self.scope.item(
+                        "backpressure_cycles", unit="accepted beats",
+                        description="RL=0 beat wait in cycles: "
+                        + self._describe_bins(self._backpressure_bins),
+                    ),
                     xf=self._backpressure_bin,
                     bins=list(stall_bins),
                 )
             )
+        if include_ready_low:
+            self._ready_low_group = CoverageGroup(
+                CoverPoint(
+                    self.scope.item(
+                        "ready_low_cycles", unit="completed ready-low intervals",
+                        description="Consecutive cycles with raw ready=0, regardless "
+                        "of valid or pending data. Reset and unfinished intervals "
+                        "are excluded. " + self._describe_bins(self._ready_low_bins),
+                    ),
+                    xf=self._ready_low_bin,
+                    bins=list(self._ready_low_bins),
+                ),
+            )
+
+    @staticmethod
+    def _describe_bins(bins):
+        return "; ".join(
+            f"{name}={low}+" if high is None else f"{name}={low}–{high}"
+            for name, (low, high) in bins.items()
+        ) + " cycles."
+
+    def _ready_low_bin(self, cycles: int) -> str:
+        for name, (low, high) in self._ready_low_bins.items():
+            if cycles >= low and (high is None or cycles <= high):
+                return name
+        raise ValueError(f"no ready-low bin configured for {cycles} cycles")
 
     def _backpressure_bin(self, cycles: int) -> str:
         for name, (low, high) in self._backpressure_bins.items():
@@ -188,18 +244,29 @@ class AvalonSTCycleCoverage(Subscriber[AvalonSTCycleSample]):
             )
             self._initialize(
                 expected_states,
-                include_backpressure=self.include_backpressure,
+                include_backpressure=(
+                    self.include_backpressure and self.ready_latency == 0
+                ),
+                include_ready_low=self.include_ready_low,
             )
 
         if reset_active:
             self._previous_ready = False
             self._stalled_cycles = 0
+            self._ready_low_cycles = 0
             return
 
         ready = bool(ready)
         valid = bool(valid)
         state = AVALON_ST_CYCLE_STATES[(ready, valid)]
         self._cycle_group.write(state)
+
+        if not ready:
+            self._ready_low_cycles += 1
+        elif self._ready_low_cycles:
+            if self._ready_low_group is not None:
+                self._ready_low_group.write(self._ready_low_cycles)
+            self._ready_low_cycles = 0
 
         qualified_ready = ready
         if self._effective_ready_latency:
@@ -287,17 +354,22 @@ class AvalonSTCycleCoverage(Subscriber[AvalonSTCycleSample]):
                 )
             include_backpressure = (
                 self.include_backpressure and ready_signal is not None
+                and effective_ready_latency == 0
             )
+            include_ready_low = self.include_ready_low and ready_signal is not None
             signature = (
                 tuple(expected_states),
                 include_backpressure,
                 effective_ready_latency,
                 tuple(self._backpressure_bins.items()),
+                include_ready_low,
+                tuple(self._ready_low_bins.items()),
             )
             if self._cycle_group is None:
                 self._initialize(
                     expected_states,
                     include_backpressure=include_backpressure,
+                    include_ready_low=include_ready_low,
                 )
                 self._monitor_signature = signature
             elif self._monitor_signature is None:
@@ -337,4 +409,5 @@ class AvalonSTCycleCoverage(Subscriber[AvalonSTCycleSample]):
         finally:
             self._previous_ready = False
             self._stalled_cycles = 0
+            self._ready_low_cycles = 0
             self._monitor_started = False

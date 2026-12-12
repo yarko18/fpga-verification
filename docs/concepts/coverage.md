@@ -20,7 +20,8 @@ state and interaction classes occurred at all.
 | Sampling event | When an observation is counted. | An accepted and checked addition. |
 | Closure requirement | A declared threshold for the completed suite. | Every required sign pair was observed. |
 
-A 100% report means all declared bins were hit. It does not prove that the
+A 100% report means the declared weighted goals reached their hit thresholds
+and coverage checks passed. It does not prove that the
 bins describe every important requirement, or that the results were correct.
 Keep assertions alongside coverage.
 
@@ -70,6 +71,83 @@ every child process.
 
 Without the flag, the optional library is not imported and the same cocotb
 tests run only their correctness checks.
+
+## Open the report
+
+After `--coverage`, open `logs/functional_coverage.html` in a browser. The
+runner prints its path. It works offline without a server or extra plotting
+packages. The page includes the coverage tree, a search field, an uncovered-only
+filter, bin hits and thresholds, and configuration comparisons for matrix runs.
+
+To rebuild HTML from an existing XML without rerunning simulation:
+
+```bash
+fpga-coverage-report logs/functional_coverage.xml
+```
+
+The equivalent source-install command is
+`python -m fpga_verification.sim.coverage_report logs/functional_coverage.xml`.
+Use `-o report.html` to choose another output. New merged reports remember their
+matrix manifest in the adjacent JSON metadata. For an older report, supply it:
+
+```bash
+fpga-coverage-report logs/functional_coverage.xml \
+    --matrix-results logs/matrix-results.json
+```
+
+Only configurations listed in that manifest are considered; unrelated XML files
+in the directory are ignored. New manifests record artifact checksums to detect
+files replaced by later runs. Keep the XML, its JSON metadata and matrix
+artifacts together when regenerating a comparison. The finished HTML is a single
+portable file.
+
+| Report value | How to read it |
+| --- | --- |
+| Hits | Observations at the declared sampling event, not necessarily distinct tests. |
+| Hit threshold | How many observations a bin needs before it is covered. |
+| Weighted coverage | Earned coverage points divided by possible coverage points; weights can differ between coverpoints. |
+| Covered bins | Actual bin count, shown separately from weighted points and coverage checks. |
+| All tests skipped | No coverage measurement for this configuration, not 0%. |
+| Missing XML | An expected artifact is unavailable, not a measured coverage result. |
+| Zero coverage | An existing report has goals but none earned coverage points. |
+
+One configuration normally exercises one value of each build parameter and a
+subset of scenarios. Its percentage can therefore be lower than the merged
+percentage without indicating a test failure. A minimum of `0%` reports progress
+without requiring closure. A skipped or failed matrix with no merge still gets
+an HTML status page, without presenting old data as current coverage.
+
+## What is measured at each level
+
+| Level | Collector and sampling event | What it establishes |
+| --- | --- | --- |
+| Build parameters | `ParameterCoverage.write(cfg)` during test setup | Individual values were exercised; explicitly declared combination bins cover combinations. |
+| Bus cycles | `AvalonSTCycleCoverage.monitor()` at clock edges outside reset | Raw pin states and enabled timing measurements occurred. |
+| Packets | `VIPPacketCoverage.write(packet)` from input/output monitor analysis ports | Packet categories and types were observed on each side. |
+| Functional scenarios | IP-specific coverpoints after a successful comparison or scoreboard drain | The named checks completed successfully. |
+| Regression suite | Runner merges compatible per-configuration databases | Union of the collected goals across executed configurations. |
+
+Packet coverage does not itself compare payloads. Parameter-value coverage does
+not automatically cover every parameter combination. Functional coverage also
+does not measure executed HDL lines, branches or signal toggles; `--coverage`
+does not enable simulator code coverage.
+
+Reusable collectors describe their hit units. Describe custom coverpoints too:
+
+```python
+CoverPoint(
+    root.item(
+        "checked_scenario",
+        unit="completed scenario checks",
+        description="Sampled after the scoreboard drains successfully.",
+    ),
+    bins=["directed", "reset", "backpressure"],
+)
+```
+
+Descriptions are retained in XML and the adjacent metadata. Older or custom
+coverpoints without a declaration show `samples (unit not declared)` rather
+than an inferred unit. One test can sample a scenario several times.
 
 ## Where coverage belongs
 
@@ -166,12 +244,26 @@ accepted or the registered result became observable.
 
 `AvalonSTCycleCoverage` is a sidecar observer. It samples the raw `ready` and
 `valid` pins on rising clock edges and does not change the source, sink, or
-monitor BFM. It records the four pin combinations and, for each accepted beat,
-the number of cycles that beat waited for qualified `ready`. The default wait
-bins are 0, 1, 2–3, 4–7 and 8 or more cycles. `ready_latency=1` applies the
-previous cycle's `ready` value when deciding whether a beat was accepted.
-This collector measures traffic; protocol assertions or a checker must still
-report violations such as dropping `valid` before a stalled beat is accepted.
+monitor BFM. Its timing measurements have different meanings:
+
+| Coverpoint | When it is available | Meaning of one hit |
+| --- | --- | --- |
+| `cycle_state` | All supported profiles | One cycle's raw `ready`/`valid` combination. |
+| `backpressure_cycles` | RL=0 with `include_backpressure=True` (default) | One accepted beat, classified by its preceding wait with `valid=1`. Bins: 0, 1, 2–3, 4–7, 8+ cycles. |
+| `ready_low_cycles` | With `include_ready_low=True` | One completed interval with raw `ready=0`, regardless of `valid`. Bins: 1, 2–3, 4–7, 8+ cycles. |
+
+For `ready_latency=1`, a source must deassert `valid` when the previous cycle's
+`ready` does not permit a transfer. Waiting inside that source is not observable
+as a held valid beat, so `backpressure_cycles` is omitted for RL=1. Use
+`ready_low_cycles` to measure receiver pauses instead. `valid_only` is a raw
+pin state and can be a valid RL=1 transfer authorized by the preceding ready.
+
+Ready-low intervals do not prove that data was pending at the source. Measuring
+that waiting time requires an additional source-side observation. Reset and
+monitor shutdown discard unfinished intervals; a completed interval is sampled
+once when ready returns high. Custom `ready_low_bins` must cover positive lengths
+contiguously from 1, with an open-ended last bin. A protocol checker must still
+detect violations; coverage is not an assertion.
 
 ```python
 import cocotb
@@ -192,6 +284,7 @@ cycle_coverage = (
         lambda: AvalonSTCycleCoverage(
             CoverageScope("top.input_stream"),
             ready_latency=0,
+            include_ready_low=True,
         ),
     )
 )
@@ -213,15 +306,18 @@ only for an unfiltered run.
 Cancel `cycle_monitor` during test teardown. Reset cycles are excluded and
 clear a pending wait. If an interface omits `ready` or `valid`, the observer
 treats the missing signal as asserted and excludes unreachable cycle states;
-backpressure coverage is omitted when `ready` is absent. For a present signal
+both timing coverpoints are omitted when `ready` is absent. For a present signal
 that is tied off by a particular IP, pass only the applicable
-`expected_states` and `backpressure_bins`.
+`expected_states`, `backpressure_bins` and `include_ready_low`.
 
 For example, to close only the states reachable when `ready` is tied high, use
 `expected_states=("ready_only", "ready_valid")` and
 `backpressure_bins={"none": (0, None)}`.
-Set `include_backpressure=False` when the interface profile has no meaningful
-backpressure behavior to measure.
+Set `include_backpressure=False` to omit the RL=0 beat-wait measurement.
+Leave `include_ready_low=False` (default) when receiver pause durations are not
+part of the coverage goals. For RL=1 streams with stalls, enable it explicitly.
+Old XML cannot be converted into these new duration bins: the cycle history is
+not present in aggregate hit counters, so recollect coverage for new measurements.
 
 `VIPPacketCoverage` records both broad categories (`video`, `control`, `user`,
 `ancillary`) and exact packet types. The exact user bins are `user1` through

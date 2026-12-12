@@ -206,7 +206,8 @@ when the testbench must provide `ready` or insert backpressure. Calling
 `cancel()` stops the monitor's receive and reset coroutines.
 
 The BFM monitor reports accepted beats and complete frames. For coverage of
-every raw `ready`/`valid` clock state or per-beat backpressure duration, start
+every raw `ready`/`valid` clock state, RL=0 beat wait, or receiver ready-low
+interval duration, start
 the separate `fpga_verification.protocols.avalon_st.AvalonSTCycleCoverage`
 sidecar described in the [functional coverage guide](../../concepts/coverage.md).
 

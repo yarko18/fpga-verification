@@ -32,8 +32,12 @@ class OperandSignCoverage(CoverageGroup):
     def __init__(self, scope: CoverageScope = _SCOPE):
         from cocotb_coverage.coverage import CoverCross, CoverPoint
 
-        a_sign = scope.item("a_sign")
-        b_sign = scope.item("b_sign")
+        a_sign = scope.item(
+            "a_sign", unit="checked additions", description="Sign of operand A.",
+        )
+        b_sign = scope.item(
+            "b_sign", unit="checked additions", description="Sign of operand B.",
+        )
         super().__init__(
             CoverPoint(
                 a_sign,
@@ -46,7 +50,10 @@ class OperandSignCoverage(CoverageGroup):
                 bins=["+", "-"],
             ),
             CoverCross(
-                scope.item("cross"),
+                scope.item(
+                    "cross", unit="checked additions",
+                    description="Pairs of operand signs after a successful check.",
+                ),
                 items=[a_sign, b_sign],
             ),
         )

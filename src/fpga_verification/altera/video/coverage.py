@@ -97,12 +97,19 @@ class VIPPacketCoverage(CoverageGroup):
             )
         super().__init__(
             CoverPoint(
-                scope.item("packet_kind"),
+                scope.item(
+                    "packet_kind", unit="packets",
+                    description="Observed packet categories; observation alone "
+                    "does not establish functional correctness.",
+                ),
                 xf=vip_packet_kind,
                 bins=list(kinds),
             ),
             CoverPoint(
-                scope.item("packet_type"),
+                scope.item(
+                    "packet_type", unit="packets",
+                    description="Observed exact packet types.",
+                ),
                 xf=vip_packet_type,
                 bins=list(types),
             ),

@@ -146,7 +146,9 @@ def print_summary(
                     print(f"    random seed: {seed} (rerun with: --seed {seed})")
 
 
-def write_results(project_root: Path, plan: MatrixPlan) -> Path:
+def write_results(
+    project_root: Path, plan: MatrixPlan, *, functional_coverage: bool = False,
+) -> Path:
     """Write the compact, ordered matrix result manifest."""
     configurations = [
         {
@@ -159,6 +161,24 @@ def write_results(project_root: Path, plan: MatrixPlan) -> Path:
         }
         for job in plan.jobs
     ]
+
+    if functional_coverage:
+        import hashlib
+
+        for job, result in zip(plan.jobs, configurations):
+            config = result.pop("config")
+            result["tests"] = [
+                {"name": item.fullname, "status": item.status.value}
+                for item in job.results
+            ]
+            report = Path("coverage") / "matrix" / f"{job.config_id}.xml"
+            source = project_root / "logs" / report
+            present = job.status is MatrixStatus.PASS and source.is_file()
+            result["coverage"] = report.as_posix() if present else None
+            result["coverage_sha256"] = (
+                hashlib.sha256(source.read_bytes()).hexdigest() if present else None
+            )
+            result["config"] = config
 
     path = project_root / "logs" / "matrix-results.json"
     path.parent.mkdir(parents=True, exist_ok=True)
