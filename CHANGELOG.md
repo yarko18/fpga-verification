@@ -5,6 +5,15 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 # Changelog
 
+## 1.5.0 - 11/12/2026
+
+- Added `make_rng()` to create reproducible random generators from the current
+  cocotb test seed. Updated examples and documentation to use it.
+- Added explicit RNG injection for image generation, fixed-point randomization,
+  and VIP agents, allowing stimulus and random pauses to share a seeded generator.
+- Fixed VIP logging so packets aborted by reset are no longer reported as sent.
+- Updated the Avalon BFM dependency to `cocotbext-avalon>=0.2.0,<0.3.0`.
+
 ## 1.4.1 - 11/12/2026
 
 - Clarified matrix reports: distinguish test scenarios, planned test runs, and
