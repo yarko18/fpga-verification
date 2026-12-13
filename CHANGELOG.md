@@ -5,6 +5,11 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 # Changelog
 
+## 1.6.0 - 12/12/2026
+
+- Correct streaming coverage and 
+- Generate offline HTML coverage reports
+
 ## 1.5.0 - 11/12/2026
 
 - Added `make_rng()` to create reproducible random generators from the current
