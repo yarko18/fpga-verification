@@ -16,7 +16,7 @@ the model must also know the mode and history.
 | --- | --- | --- |
 | Functional model | Calculation on explicit values. | Apply coefficients; compute frame statistics. |
 | Behavior model | Mode, registers, history, and reset defaults. | Choose the coefficients for this frame. |
-| Scoreboard | Frame decoding, prediction dispatch, output comparison. | Turn a predicted array into an expected packet. |
+| Scoreboard | Packet dispatch and output comparison. | Wrap predicted symbols as an expected packet. |
 | Environment | Register writes, stream connections, task lifecycle. | Connect accepted control writes to the model. |
 
 An automatic algorithm may use only **previous** frames. Predict before adding
@@ -25,14 +25,19 @@ the current frame to the history if that is the hardware contract.
 <!-- DIAGRAM: frame-history — show which previous frames determine the current
 prediction, where the current frame enters history, and the warm-up interval. -->
 
+Commit frame-derived state only after a complete valid frame. A malformed or
+reset-aborted frame must not change state used by later packets of any type.
+See the [VIDEO input rules](../concepts/modeling.md#malformed-input-and-partial-predictions).
+
 ## Warm-up is still an output contract
 
 Suppose output data is undefined until the history window is full, but the
 DUT must still emit one correctly sized frame. In a VIP behavior model, use a
 shape prediction with an encodable carrier.
 
-This method fragment assumes `frame_in` has the expected output geometry
-and `expected` is calculated in the ready branch:
+This private frame-processing fragment returns an array; the public
+`process_video_packet()` encodes it to output symbols. It assumes `frame_in`
+has the expected output geometry and `expected` is calculated in the ready branch:
 
 ```python
 import numpy as np

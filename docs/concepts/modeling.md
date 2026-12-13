@@ -39,7 +39,8 @@ algorithm or state machine.
 | Calculate a transformed value, including rounding and saturation | Functional model |
 | Apply a register change, retain history, or decide the effect of reset | Behavior model |
 | Decide whether an input produces an exact result, a shape-only result, or no output | Behavior model |
-| Decode an observation, call the model, and encode its prediction | Scoreboard adapter |
+| Convert VIDEO payload symbols to pixels and back using a codec | Behavior model |
+| Dispatch an observed packet and wrap the model's prediction as a packet | Scoreboard adapter |
 | Compare expected and actual output, detect missing or extra results | Scoreboard |
 | Connect components and manage their lifetime | Environment |
 | Select inputs and perform a scenario | Test |
@@ -50,8 +51,10 @@ adder tutorial combines them only to introduce the first simulation.
 
 The behavior model can retain domain values and return result records. It
 should not drive signals, access DUT handles, wait for clocks, or implement
-wire encoding. Reuse the functional model for arithmetic instead of copying
-the calculation into state-transition code.
+wire encoding. It can use the library's stateless `VideoPayloadCodec` to
+convert payload symbols to image data and back. Packet headers and bus timing
+remain outside the model. Reuse the functional model for arithmetic instead
+of copying the calculation into state-transition code.
 
 ## Keep the arithmetic explicit
 
@@ -127,32 +130,83 @@ VIP behavior models commonly predict decoded CONTROL, USER, and VIDEO values:
 | --- | --- | --- |
 | `process_control_packet(size)` | Input `FrameSize`. | Predicted output `FrameSize`. |
 | `process_user_packet(payload)` | Input symbols. | Predicted output symbols. |
-| `process_video_packet(value)` | Frame array or payload symbols. | Predicted output frame or symbols. |
+| `process_video_packet(payload)` | Payload symbols, including incomplete frames. | Predicted output symbols. |
 
-The custom scoreboard decodes before calling the model and encodes the result
-afterward. The model remembers any geometry it needs; the codec itself is
-stateless. Models for other interfaces can use a different local result type.
+The custom scoreboard dispatches packets and wraps the returned values as
+expected packets. The behavior model owns geometry, payload conversion, and
+the decision to process or discard VIDEO. Use one `process_video_packet()`
+entry point for both valid and malformed payloads. Models for other interfaces
+can use a different local result type.
 
 The result policy states whether an output is exact, only its shape is known,
 or it should be dropped. Supply an explicit encodable output value for exact
-and shape predictions. A shape prediction can use a zero array with the
-expected output geometry and a valid output dtype.
+and shape predictions. For VIDEO, a shape prediction can use a list of zeros
+with the expected output symbol count.
 
 See [prediction policies and comparison modes](vip-verification.md#prediction-policy-versus-comparison-mode)
 for how this becomes a check.
 
+### From symbols to pixels
+
+Transport layout should not leak into image arithmetic. Inside the behavior
+model, `VideoPayloadCodec.symbols_to_frame(payload, size)` groups channels into
+pixels using the input format. RGB becomes `(height, width, 3)`, with each pixel
+containing `(r, g, b)`; monochrome uses `(height, width)`. Three pixels per beat
+still become three consecutive pixels, not one compound pixel. Sequential
+color planes are reordered by the codec as well.
+
+After functional processing, use the output codec's `frame_to_symbols()` with
+the predicted output size. Input and output formats and sizes may differ.
+Do not replace these conversions with a plain reshape: the transport order
+depends on the video format.
+
+<!-- DIAGRAM: video-model-boundary — scoreboard passes payload symbols to the
+behavior model; a length decision precedes the input codec, functional model,
+and output codec; missing CONTROL and malformed length bypass image processing. -->
+
 ### Malformed input and partial predictions
 
-A scoreboard may detect that a VIDEO payload has a different length from its
-CONTROL geometry. That observation does not determine the DUT's response.
-Forward the payload symbols or a domain-level description of the mismatch to
-the behavior model; do not force an invalid payload into a frame array first.
+For a frame processor that needs CONTROL geometry, use this contract:
 
-The model decides whether the contract requires preserved values, a particular
-output length, a dropped packet, or a reported error. The scoreboard then
-encodes and checks that prediction. A model method such as
-`process_malformed_video_packet(payload)` is one possible project convention,
-not a required library API.
+| Input event | Prediction | Frame-derived state |
+| --- | --- | --- |
+| VIDEO before CONTROL, including after reset | `DROP`: no output packet expected. | Unchanged. |
+| VIDEO length differs from CONTROL | `SHAPE`: output length is checked, pixel values are unspecified. | Unchanged. |
+| Complete VIDEO matching CONTROL | Process the frame; normally `EXACT`, or a documented `SHAPE` phase such as warm-up. | Update only after accepting the complete valid frame. |
+
+These are explicit design requirements for the reference model, not automatic
+rules imposed by the VIP library. The scoreboard must report a DUT that violates
+them; do not weaken the prediction to match a failing implementation.
+
+The behavior model checks length **before** decoding an image. For a processor
+that preserves malformed payload length, return:
+
+```python
+return VIPResult.shape(
+    list(payload),
+    reason="input VIDEO length differs from CONTROL geometry",
+)
+```
+
+The list specifies the expected symbol count, not expected pixel values. Even
+an incomplete RGB pixel can be represented without decoding or losing symbols.
+No separate public `process_malformed_video_packet()` method is needed.
+
+A symbol converter must predict the **converted** output length instead.
+Complete an unfinished final input beat or packing group with zeros as needed
+to produce the final output beat, then return `SHAPE`. Apply this padding once
+in the conversion code. Padding is not permission to extend a frame-preserving
+processor's malformed output.
+
+Do not commit statistics, coefficients, or history from a partial or malformed
+frame. This state can affect subsequent packets of any type, not only VIDEO.
+For algorithms using previous frames, predict the current frame with the old
+history and commit its statistics afterward. A reset during input discards the
+unfinished frame. Monitor events must preserve this completion boundary.
+
+Check recovery by following malformed VIDEO with valid traffic. Wrong output
+length and missing output are different failures; later packets must still be
+checked normally. Returning `SHAPE` does not permit the DUT to hang.
 
 Use `SHAPE` only when the contract specifies output structure but leaves values
 unspecified. Use `DROP` only when no output is required; check this policy

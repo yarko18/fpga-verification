@@ -119,8 +119,8 @@ the assembly point; lower-level calculations should remain usable on their own.
 | 2 | Codec → `VIPSequence` | Ordered packet objects. |
 | 3 | Sequence → agent driver → stream source | Encoded physical stream symbols. |
 | 4 | Input monitor → custom scoreboard | Packet accepted by the DUT. |
-| 5 | Custom scoreboard → behavior model | Decoded frame, payload, or geometry. |
-| 6 | Behavior model → functional model | Values and resolved arithmetic parameters. |
+| 5 | Custom scoreboard → behavior model | Payload symbols or CONTROL geometry. |
+| 6 | Behavior model → functional model | Decoded pixels/frame and arithmetic parameters, or symbols for a converter. |
 | 7 | Behavior model → custom scoreboard | `VIPResult`: output policy and expected value. |
 | 8 | Custom scoreboard → base scoreboard | Encoded `PacketExpectation`, unless policy is DROP. |
 | 9 | Output monitor → base scoreboard | Observed packet compared with the queue head. |
@@ -134,8 +134,8 @@ See [VIP verification](vip-verification.md) for the concrete connection code.
 | Object | Owns | Keep elsewhere |
 | --- | --- | --- |
 | Functional model | Pure calculation and conversion. | Clocks, register timing, and analysis ports. |
-| Behavior model | Modes, accepted register state, history, and reset semantics. | Wire encoding and signal handles. |
-| Custom scoreboard | Protocol adaptation and input-to-expectation mapping. | Application arithmetic. |
+| Behavior model | Modes, geometry, payload codec calls, frame history, and reset semantics. | Packet headers, bus timing, and signal handles. |
+| Custom scoreboard | Packet dispatch and input-to-expectation mapping. | Application arithmetic and malformed-input policy. |
 | Comparison engine | Expected queue, comparisons, failures, and completion. | Design-specific prediction. |
 | Environment | Construction, connections, clocks, and task cleanup. | Expected-result algorithms. |
 | Test | Scenario, configuration choice, and observable assertions. | Duplicated bus setup. |

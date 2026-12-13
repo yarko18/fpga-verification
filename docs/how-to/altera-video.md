@@ -162,5 +162,7 @@ except VIPProtocolError as error:
 ```
 
 The checker deliberately validates protocol history, not DUT behavior. The
-custom scoreboard converts decoded packets to domain values and asks the
-behavior model for expected output.
+custom scoreboard forwards payloads to the behavior model, which decides the
+expected output. For intentional malformed input or VIDEO before CONTROL,
+use the [model's input contract](../concepts/modeling.md#malformed-input-and-partial-predictions)
+instead of letting a strict input protocol checker reject the scenario first.

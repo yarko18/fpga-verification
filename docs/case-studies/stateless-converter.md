@@ -41,7 +41,10 @@ Testing each kind separately does not prove that mixed traffic preserves order.
 
 A payload-level adapter can handle partial or malformed data without first
 pretending it is a complete image. If malformed data has only a defined output
-length, provide the converted length in a SHAPE prediction.
+length, provide the converted length in a SHAPE prediction. Complete the last
+conversion group with zeros when the contract requires a full output beat;
+do not truncate the tail or preserve the input length when packing changes it.
+See the [VIDEO model contract](../concepts/modeling.md#malformed-input-and-partial-predictions).
 
 ## Compare performance in one domain
 

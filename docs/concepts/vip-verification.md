@@ -327,19 +327,22 @@ Models usually expose one method per supported input kind:
 | --- | --- | --- |
 | `process_control_packet(size)` | `FrameSize`. | Predicted output `FrameSize`. |
 | `process_user_packet(payload)` | Symbols. | Predicted output symbols. |
-| `process_video_packet(value)` | A frame array **or** symbols, according to the model contract. | Output frame **or** output symbols. |
+| `process_video_packet(payload)` | Payload symbols, including malformed VIDEO. | Predicted output symbols. |
 
-The behavior model owns the latest input geometry and design state.
-A custom scoreboard owns codec calls, expected output protocol context,
-and dispatch. Register writes and reset are separate model events.
-No behavior-model superclass is required.
+The behavior model owns geometry, state, and VIDEO payload conversion through
+`VideoPayloadCodec`. It handles valid and malformed VIDEO through the same
+method. A custom scoreboard dispatches packets and wraps predictions; it does
+not select a processing path based on input length. Register writes and reset
+are separate model events. No behavior-model superclass is required.
 
-### Frame-processing adapter
+See [VIDEO input and history rules](modeling.md#malformed-input-and-partial-predictions)
+for DROP before CONTROL, SHAPE for malformed payloads, and when state is committed.
 
-The following example assumes a model with `last_input_size`, the three
-prediction methods above, `process_register_write()`, and `reset()`.
-It supports CONTROL, USER, and VIDEO input. It deliberately rejects a VIDEO
-whose length contradicts input geometry before attempting array decoding.
+### Packet adapter
+
+The following example assumes a model with the three prediction methods above,
+`process_register_write()`, and `reset()`. It supports CONTROL, USER, and VIDEO
+input. Every VIDEO payload reaches the model unchanged.
 
 ```python
 from fpga_verification.altera.video import (
@@ -351,7 +354,7 @@ from fpga_verification.altera.video.uvm import (
 from fpga_verification.video import FrameSize
 
 
-class FrameScoreboard(BaseVIPScoreboard):
+class PacketScoreboard(BaseVIPScoreboard):
     def __init__(
         self, name, parent, source_fmt, sink_fmt, behavior_model,
         *, clock, reset, reset_active_level=True,
@@ -363,7 +366,6 @@ class FrameScoreboard(BaseVIPScoreboard):
             quiet_cycles=2,
         )
         self.behavior_model = behavior_model
-        self.predicted_output_size = None
 
     def process_input_packet(self, packet):
         if isinstance(packet, VIPControlPacket):
@@ -372,7 +374,6 @@ class FrameScoreboard(BaseVIPScoreboard):
             )
             if result.policy is VIPInputPacketPolicy.DROP:
                 return
-            self.predicted_output_size = result.expected
             expected = self.vip_output_codec.control_packet(
                 result.expected, interlacing=packet.interlacing,
             )
@@ -382,22 +383,10 @@ class FrameScoreboard(BaseVIPScoreboard):
                 return
             expected = VIPUserPacket(packet.user_type, result.expected)
         elif isinstance(packet, VIPVideoPacket):
-            size = self.behavior_model.last_input_size
-            assert size is not None, "input VIDEO arrived before CONTROL"
-            required = self.vip_input_codec.fmt.frame_symbol_count(size)
-            assert len(packet.payload) == required, (
-                f"expected {required} input symbols, got {len(packet.payload)}"
-            )
-            frame = self.vip_input_codec.video_packet_to_frame(packet, size)
-            result = self.behavior_model.process_video_packet(frame)
+            result = self.behavior_model.process_video_packet(packet.payload)
             if result.policy is VIPInputPacketPolicy.DROP:
                 return
-            assert self.predicted_output_size is not None, (
-                "no predicted output CONTROL geometry"
-            )
-            expected = self.vip_output_codec.frame_to_video_packet(
-                result.expected, self.predicted_output_size,
-            )
+            expected = VIPVideoPacket(result.expected)
         else:
             raise AssertionError(f"unsupported input packet: {type(packet)}")
         self._add_prediction(expected, result)
@@ -409,38 +398,21 @@ class FrameScoreboard(BaseVIPScoreboard):
             )
 
     def on_reset(self):
-        self.predicted_output_size = None
         self.behavior_model.reset()
 ```
 
-Input and predicted output geometry are separate: a resize operation must
-encode the output with its predicted size. The base scoreboard separately
-tracks **observed** output geometry for comparisons. This prevents a model's
-input size from silently being reused for a different output shape.
+Input and predicted output geometry are separate: the model decodes with the
+input size and encodes with the predicted output size. The base scoreboard
+tracks **observed** output geometry for exact comparisons. Predict the output
+CONTROL too when a design changes geometry.
 
 This adapter preserves input interlacing and user type. A design that changes
 either needs an explicit model result and adapter for that behavior.
 
-### Symbol-processing adapter
-
-A symbol converter must often inspect payloads that cannot be decoded into
-a complete frame. Replace the VIDEO branch with a payload-level call:
-
-```python
-# Inside process_input_packet(), for a VIPVideoPacket:
-result = self.behavior_model.process_video_packet(packet.payload)
-if result.policy is not VIPInputPacketPolicy.DROP:
-    self._add_prediction(VIPVideoPacket(result.expected), result)
-```
-
-The model can validate length against its stored input geometry, calculate
-converted symbols, and return either EXACT or SHAPE with the **converted**
-output length. Grouping and splitting do not necessarily preserve length.
-
-Malformed-input recovery is a contract decision. If the DUT intentionally
-emits an incomplete payload, a frame decoder is the wrong boundary for that
-case. Use a payload-level prediction or an explicit malformed-input handler;
-do not weaken all valid-frame checks to accommodate it.
+A frame-processing model uses the payload codec around its functional model.
+A symbol converter can operate directly on symbols. Both return `VIPResult`
+with output symbols, so the scoreboard adapter is the same. In particular,
+check DROP before constructing an expected packet: DROP has no payload.
 
 ## Connect monitors to the scoreboard
 
@@ -460,9 +432,10 @@ def connect_phase(self):
     )
 ```
 
-The scoreboard needs `source_fmt` to decode input video and `sink_fmt` to
-decode output video. `sink_fmt` is always required. For an output-only VIP
-path, omit `source_fmt` and add a dedicated analysis export for the physical
+`source_fmt` configures the scoreboard's optional input codec; the packet
+adapter above leaves VIDEO payload conversion to the model. `sink_fmt` is
+always required to decode output VIDEO for exact comparison. For an output-only
+VIP path, omit `source_fmt` and add a dedicated analysis export for the physical
 source transaction.
 
 The `FrameSource` protocol requires a project-specific source to publish `FrameTransaction` before driving its
