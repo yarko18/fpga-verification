@@ -94,6 +94,11 @@ A behavior model might expose these ordinary methods:
 These names are project conventions, not a generic library interface.
 Keep different events separate when their semantics differ.
 
+For VIP IPs, see [VIP IP behavior](vip-ip-behavior.md) for the common
+GO/STATUS processing flow and the division between behavior and register
+models. A register model can own register storage and access rules while the
+behavior model coordinates processing and updates status.
+
 For structured projects, a constructor such as `Model(cfg, layout)` makes
 independent configuration and derived formats visible. It is a convention:
 there is no shared behavior-model superclass enforcing it.

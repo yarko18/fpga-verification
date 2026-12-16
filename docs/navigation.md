@@ -25,6 +25,7 @@
     - [Video frames and payloads](how-to/video-frames.md)
     - [Avalon-ST Video encoding](how-to/altera-video.md)
     - [Ordered VIP verification](concepts/vip-verification.md)
+    - [VIP IP behavior](concepts/vip-ip-behavior.md)
     - [Registers, memory, and DMA](how-to/control-and-memory.md)
     - [Hardware-in-the-loop](concepts/hil.md)
 - Part 6 — Apply the design patterns

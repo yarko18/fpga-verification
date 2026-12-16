@@ -13,6 +13,9 @@ generic component behavior and need no external component repository.
 The behavior model predicts what the DUT should do. VIP verification turns
 that prediction into an ordered contract for the output stream.
 
+The common processing flow, including optional GO/STATUS control, is described
+in [VIP IP behavior](vip-ip-behavior.md).
+
 ```text
 VIPSequence -> source driver -> DUT -> sink monitor
                     |                    |
