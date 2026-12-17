@@ -5,10 +5,16 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 # Changelog
 
-## 1.6.0 - 12/12/2026
+## 1.6.0 - 17/12/2026
 
-- Correct streaming coverage and 
-- Generate offline HTML coverage reports
+- Corrected Avalon-ST streaming coverage for ready latency and backpressure,
+  and added optional receiver-pause coverage.
+- Added standalone HTML coverage reports with `--coverage` and the
+  `fpga-coverage-report` command, including matrix configuration comparisons.
+- Clarified coverage counter units, bin weights and thresholds, and skipped
+  or missing reports. Matrix coverage uses reports from the current run only.
+- Documented VIDEO model boundaries, malformed-packet handling, and common
+  VIP IP behavior with a diagram and collapsible FSM pseudocode.
 
 ## 1.5.0 - 11/12/2026
 
