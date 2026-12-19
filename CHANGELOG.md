@@ -5,6 +5,11 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 # Changelog
 
+## 1.6.1 - 19/12/2026
+
+- Parse simulation sources from modelsim setup file. This allows to simulate
+quartus build-in IPs like VIP suite
+
 ## 1.6.0 - 17/12/2026
 
 - Corrected Avalon-ST streaming coverage for ready latency and backpressure,
