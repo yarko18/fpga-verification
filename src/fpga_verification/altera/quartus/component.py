@@ -39,13 +39,23 @@ def _original_source_index(project_root, sources):
     return originals
 
 
-def _spd_hdl_sources(spd_path):
+def _spd_hdl_sources(spd_path, simulator=None):
+    """Keep common HDL and the Questa variant when Questa is selected.
+
+    Quartus labels Mentor/Questa models as ``modelsim`` in SPD reports.
+    Omitting ``simulator`` or selecting another backend preserves the
+    historical source list.
+    """
     simulation_dir = Path(spd_path).parent
     root = ET.parse(spd_path).getroot()
     return [
         simulation_dir / entry.attrib["path"]
         for entry in root.findall("file")
         if Path(entry.attrib["path"]).suffix.lower() in {".v", ".sv"}
+        and (
+            simulator not in {"questa", "modelsim"}
+            or entry.get("simulator", "") in {"", "modelsim", "questa"}
+        )
     ]
 
 
@@ -283,7 +293,7 @@ def prepare_component_simulation(
             append_log=log_has_content,
         )
 
-        generated_sources = _spd_hdl_sources(spd_path)
+        generated_sources = _spd_hdl_sources(spd_path, simulator=simulator)
         spd_path.unlink()
         sources, retained_generated = _use_original_sources(
             project_root,
