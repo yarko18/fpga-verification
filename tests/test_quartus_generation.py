@@ -191,8 +191,12 @@ def test_pro_generation_preserves_component_contract(tmp_path, make_ipx):
             sim_dir.mkdir(parents=True)
             (sim_dir / "core.sv").write_bytes(rtl.read_bytes())
             (sim_dir / "dut.v").write_text("module dut; core core_inst(); endmodule\n")
+            (sim_dir / "mentor_model.sv").write_text("module mentor_model; endmodule\n")
             (sim_dir / "dut.spd").write_text(
-                '<simPackage><file path="core.sv"/><file path="dut.v"/></simPackage>'
+                '<simPackage><file path="core.sv"/>'
+                '<file path="mentor_model.sv" simulator="modelsim"/>'
+                '<file path="unused_model.sv" simulator="vcs"/>'
+                '<file path="dut.v"/></simPackage>'
             )
 
     with (
@@ -223,7 +227,10 @@ def test_pro_generation_preserves_component_contract(tmp_path, make_ipx):
     ]
     args = backend.call_args.kwargs
     assert args["hdl_toplevel"] == "dut"
-    assert args["sources"] == [model_file, rtl, generated_dir / "dut" / "sim" / "dut.v"]
+    sim_dir = generated_dir / "dut" / "sim"
+    assert args["sources"] == [
+        model_file, rtl, sim_dir / "mentor_model.sv", sim_dir / "dut.v",
+    ]
     assert not (generated_dir / "dut" / "sim" / "core.sv").exists()
     assert "Quartus Pro 26.3.1" in log_path.read_text()
 

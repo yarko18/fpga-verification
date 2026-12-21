@@ -11,6 +11,8 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
   generation tools and simulation models within one installation.
 - Add Quartus Pro component generation with `ip-deploy` and `qsys-generate`,
   including linked IP catalogues, and document separate Standard/Pro environments.
+- Carry the 1.6.1 Questa source-selection fix into the Pro flow, including
+  nested simulation manifests, and document installed VIP/VVP components.
 
 ## 1.6.0 - 17/12/2026
 

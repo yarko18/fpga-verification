@@ -40,7 +40,13 @@ def _original_source_index(project_root, sources):
     return originals
 
 
-def _spd_hdl_sources(spd_path):
+def _spd_hdl_sources(spd_path, simulator=None):
+    """Read nested simulation manifests, selecting Mentor HDL for Questa.
+
+    Quartus labels Mentor models as ``modelsim``. Apply the selection before
+    following child manifests as well as when collecting individual HDL files.
+    Other backends retain the source-selection behavior from version 1.6.1.
+    """
     sources = []
     visited = set()
 
@@ -50,6 +56,11 @@ def _spd_hdl_sources(spd_path):
             return
         visited.add(path)
         for entry in ET.parse(path).getroot().findall("file"):
+            if (
+                simulator in {"questa", "modelsim"}
+                and entry.get("simulator", "") not in {"", "modelsim", "questa"}
+            ):
+                continue
             source = (path.parent / entry.attrib["path"]).resolve()
             if source.suffix.lower() == ".spd":
                 read_package(source)
@@ -410,7 +421,7 @@ def prepare_component_simulation(
                 env=quartus.environment(),
             )
 
-        generated_sources = _spd_hdl_sources(spd_path)
+        generated_sources = _spd_hdl_sources(spd_path, simulator=simulator)
         spd_path.unlink()
         sources, retained_generated = _use_original_sources(
             project_root,
