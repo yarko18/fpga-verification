@@ -5,6 +5,10 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 # Changelog
 
+## 1.6.2 - 21/12/2026
+
+- Add installed vendor `Frame Buffer` VIP example
+
 ## 1.6.1 - 19/12/2026
 
 - Parse simulation sources from modelsim setup file. This allows to simulate
