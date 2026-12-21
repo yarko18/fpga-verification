@@ -9,7 +9,6 @@ The test does not decode VVP metadata or check image contents.
 From the repository root, with `fpga-verification` already installed:
 
 ```bash
-python -m pip install -r examples/intel_vvp_tpg/requirements.txt
 export QUARTUS_ROOTDIR="$HOME/altera_pro/26.3.1/quartus"
 cd examples/intel_vvp_tpg/simulation
 SIM=questa python run_test.py
