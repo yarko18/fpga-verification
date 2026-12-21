@@ -16,10 +16,18 @@ own README.
 | [stream_fifo](https://github.com/yarko18/fpga-verification/tree/main/examples/stream_fifo) | Vendor FIFO, ordering, and backpressure. | `run_rtl_test()` | Quartus simulation models. |
 | [stream_fifo_component](https://github.com/yarko18/fpga-verification/tree/main/examples/stream_fifo_component) | Platform Designer generation of the same FIFO. | `run_component_test()` | [Quartus generation tools](../getting-started/install.md#optional-intelaltera-tools). |
 | [endianity_swap](https://github.com/yarko18/fpga-verification/tree/main/examples/endianity_swap) | pyuvm, VIP agent, models, and scoreboard. | `run_component_test()` | Quartus generation tools; pyuvm is included in the library dependencies. |
+| [intel_vvp_tpg](https://github.com/yarko18/fpga-verification/tree/main/examples/intel_vvp_tpg) | Installed VVP TPG and an always-ready AXI-Stream sink; no VVP decoding. | `run_component_test()` | Quartus Pro with Agilex 3 support, compatible Questa, and the example's `requirements.txt`. |
 
-All projects support Questa and Verilator. The first four use direct cocotb
-tests; `endianity_swap` organizes its tests with pyuvm. The examples are
-self-contained and require no external component repository.
+The first five projects support Questa and Verilator. The first four use direct
+cocotb tests; the remaining projects use pyuvm. The examples require no external
+component repository. `intel_vvp_tpg` uses vendor models from the Quartus Pro
+installation and selects Questa; its simulation has not yet been validated.
+
+The VVP smoke test receives raw AXI-Stream frames ending at `TLAST`, without
+interpreting VVP packets or checking pixels. It generates the vendor `_hw.tcl`
+directly: no `.qsys` project or automatic Intel testbench is needed, although
+the Pro runner uses `qsys-generate` internally. See the example's README for
+the installation and launch commands.
 
 ## Run an example
 

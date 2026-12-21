@@ -15,3 +15,4 @@ sim_build_*/
 *logs/
 .matrix_work/
 examples/adder_full/simulation/adder_full.xml
+*.ip_generate_*_component/
