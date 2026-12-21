@@ -16,10 +16,12 @@ own README.
 | [stream_fifo](https://github.com/yarko18/fpga-verification/tree/main/examples/stream_fifo) | Vendor FIFO, ordering, and backpressure. | `run_rtl_test()` | Quartus simulation models. |
 | [stream_fifo_component](https://github.com/yarko18/fpga-verification/tree/main/examples/stream_fifo_component) | Platform Designer generation of the same FIFO. | `run_component_test()` | Quartus `ip-make-ipx` and `ip-generate`. |
 | [endianity_swap](https://github.com/yarko18/fpga-verification/tree/main/examples/endianity_swap) | pyuvm, VIP agent, models, and scoreboard. | `run_component_test()` | Quartus generation tools; pyuvm is included in the library dependencies. |
+| [intel_vip_frame_buffer](https://github.com/yarko18/fpga-verification/tree/main/examples/intel_vip_frame_buffer) | Installed vendor VIP, Avalon-MM control and memory BFMs, independent clocks. | `run_component_test()` | Quartus legacy VIP catalogue and Questa. |
 
-All projects support Questa and Verilator. The first four use direct cocotb
-tests; `endianity_swap` organizes its tests with pyuvm. The examples are
-self-contained and require no external component repository.
+All projects support Questa; the first five also support Verilator. The first
+four use direct cocotb tests; `endianity_swap` and `intel_vip_frame_buffer`
+organize their tests with pyuvm. No external component repository is required;
+the Frame Buffer II example generates its IP from the Quartus installation.
 
 ## Run an example
 
@@ -30,7 +32,7 @@ cd examples/adder/simulation
 SIM=verilator python run_test.py --seed 12345
 ```
 
-Use `SIM=questa` for Questa. Run `python run_test.py --help` for filtering,
+Use `SIM=questa` for Questa (required for `intel_vip_frame_buffer`). Run `python run_test.py --help` for filtering,
 presets, matrix, coverage, and debug options. Available presets and matrix
 domains are declared by each example.
 
@@ -43,3 +45,4 @@ domains are declared by each example.
 | `stream_fifo` | [Vendor models](../how-to/runners.md#quartus-libraries-without-component-generation), [accepted transfers](../concepts/checking.md). |
 | `stream_fifo_component` | [Generated components](../how-to/runners.md#generated-component). |
 | `endianity_swap` | [pyuvm](../concepts/pyuvm.md), [VIP checking](../concepts/vip-verification.md), [testbench architecture](../concepts/architecture.md). |
+| `intel_vip_frame_buffer` | [Registers, memory, and DMA](../how-to/control-and-memory.md), [generated components](../how-to/runners.md#generated-component). |
