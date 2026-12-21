@@ -184,7 +184,9 @@ and five cocotb tests are the same, so this step focuses on generation.
 | `project_directory` | Project context passed to Quartus generation. |
 | `parameter_presets` | Shared parameters for generation and Python tests. |
 
-Put Quartus `ip-make-ipx` and `ip-generate` on `PATH`, then run:
+Select a Quartus installation using the
+[environment setup](../getting-started/install.md#linux-standard-and-pro-in-bashrc).
+The runner chooses Standard/Lite or Pro generation automatically. Then run:
 
 ```bash
 cd examples/stream_fifo_component/simulation
@@ -197,7 +199,8 @@ and launches the selected simulator. The same model-patching step applies
 when using Verilator. Generation details are in `logs/ip_generate.log`.
 
 <!-- DIAGRAM: fifo-component-flow — stream_fifo_hw.tcl + configuration +
-source tree → ip-make-ipx / ip-generate → simulation HDL → model preparation
+source tree → catalogue → Standard/Lite ip-generate or Pro ip-deploy +
+qsys-generate → simulation HDL → model preparation
 and simulator branches from fifo-simulator-paths. Show cocotb tests joining
 at simulation, not at generation. -->
 

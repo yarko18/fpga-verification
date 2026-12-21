@@ -14,7 +14,7 @@ own README.
 | [adder](https://github.com/yarko18/fpga-verification/tree/main/examples/adder) | Plain RTL, clock/reset, arithmetic assertions. | `run_rtl_test()` | HDL simulator. |
 | [adder_full](https://github.com/yarko18/fpga-verification/tree/main/examples/adder_full) | Parameters, presets, matrix tests, functional coverage. | `run_rtl_test()` | `functional-coverage` extra for coverage runs. |
 | [stream_fifo](https://github.com/yarko18/fpga-verification/tree/main/examples/stream_fifo) | Vendor FIFO, ordering, and backpressure. | `run_rtl_test()` | Quartus simulation models. |
-| [stream_fifo_component](https://github.com/yarko18/fpga-verification/tree/main/examples/stream_fifo_component) | Platform Designer generation of the same FIFO. | `run_component_test()` | Quartus `ip-make-ipx` and `ip-generate`. |
+| [stream_fifo_component](https://github.com/yarko18/fpga-verification/tree/main/examples/stream_fifo_component) | Platform Designer generation of the same FIFO. | `run_component_test()` | [Quartus generation tools](../getting-started/install.md#optional-intelaltera-tools). |
 | [endianity_swap](https://github.com/yarko18/fpga-verification/tree/main/examples/endianity_swap) | pyuvm, VIP agent, models, and scoreboard. | `run_component_test()` | Quartus generation tools; pyuvm is included in the library dependencies. |
 
 All projects support Questa and Verilator. The first four use direct cocotb

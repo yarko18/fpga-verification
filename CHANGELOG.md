@@ -5,6 +5,13 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 # Changelog
 
+## Unreleased
+
+- Detect the selected Quartus version and edition automatically, keeping
+  generation tools and simulation models within one installation.
+- Add Quartus Pro component generation with `ip-deploy` and `qsys-generate`,
+  including linked IP catalogues, and document separate Standard/Pro environments.
+
 ## 1.6.0 - 17/12/2026
 
 - Corrected Avalon-ST streaming coverage for ready latency and backpressure,

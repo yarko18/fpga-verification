@@ -108,13 +108,57 @@ Quartus is not required for pure RTL without Intel primitives.
 | Feature | Requirement |
 | --- | --- |
 | Compile Intel simulation models | Locate Quartus `eda/sim_lib` using the runner's `quartus_sim_lib` argument, `QUARTUS_SIM_LIB`, `QUARTUS_ROOTDIR`, or `quartus_sh`/`ip-generate` in `PATH` |
-| Generate an Intel component | `ip-generate` and, when an IP index is built, `ip-make-ipx` in `PATH` |
+| Generate a component with Quartus Standard/Lite | `quartus_sh`, `ip-generate`, and `ip-make-ipx` from the selected installation |
+| Generate a component with Quartus Pro | `quartus_sh`, `ip-make-ipx`, `ip-deploy`, and `qsys-generate` from the selected installation |
 | Use hardware-in-the-loop helpers | `system-console` in `PATH` |
 
 `QUARTUS_SIM_LIB` must point directly to `eda/sim_lib`.
-`QUARTUS_ROOTDIR` must point to the Quartus installation root. These variables
-locate simulation models; generated component simulations still require the
-executables in `PATH`.
+`QUARTUS_ROOTDIR` must point to the installation's **`quartus` directory**.
+For `run_component_test()`, it selects the entire tool installation. If unset,
+the runner looks for `quartus_sh` on `PATH`, then `ip-generate` or
+`qsys-generate`. It reads `quartus_sh --version` and automatically chooses the
+generation flow for that edition. The edition, version, and installation path
+appear in the console and `logs/ip_generate.log`.
+
+Component generation uses tools and simulation models from that one installation.
+It does not fall back to another Quartus version when a tool is missing.
+`QUARTUS_SIM_LIB` remains an independent model override for `run_rtl_test()`.
+
+Use the Standard environment for IP developed for Standard and the Pro
+environment for IP developed for Pro. Automatic tool selection does not
+convert a component between editions.
+
+#### Linux: Standard and Pro in `.bashrc`
+
+Adjust these example paths to your installations. Keep one block enabled:
+
+```bash
+# Quartus Standard (default)
+export QUARTUS_ROOTDIR="$HOME/intelFPGA/23.1std/quartus"
+export QSYS_ROOTDIR="$QUARTUS_ROOTDIR/sopc_builder/bin"
+export QUARTUS_SIM_LIB="$QUARTUS_ROOTDIR/eda/sim_lib"
+export PATH="$QSYS_ROOTDIR:$QUARTUS_ROOTDIR/bin:$PATH"
+
+# Quartus Pro (alternative: comment out the Standard block first)
+# export QUARTUS_ROOTDIR="$HOME/altera_pro/26.3.1/quartus"
+# export QSYS_ROOTDIR="$HOME/altera_pro/26.3.1/qsys/bin"
+# export QUARTUS_SIM_LIB="$QUARTUS_ROOTDIR/eda/sim_lib"
+# export PATH="$QSYS_ROOTDIR:$QUARTUS_ROOTDIR/bin:$PATH"
+```
+
+Older Pro installations may keep Platform Designer tools in
+`$QUARTUS_ROOTDIR/sopc_builder/bin`; use that as `QSYS_ROOTDIR` for those layouts.
+The runner discovers either layout. Pro does not need `vds/bin/ip-generate`.
+
+Open a new terminal after switching blocks, then check:
+
+```bash
+quartus_sh --version
+```
+
+Keep Questa paths and licence settings separate: selecting a Quartus edition
+does not select the HDL simulator. Component device-family restrictions still
+apply; use `part` when a specific supported device is needed.
 
 ### Development-only tools
 
