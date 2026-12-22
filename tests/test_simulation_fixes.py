@@ -10,6 +10,9 @@ import unittest
 from fpga_verification.altera.quartus._simulation_fixes import (
     prepare_simulation_models,
 )
+from fpga_verification.altera.quartus._simulation_fixes.patches.verilator.altera_mf_scfifo_write_latency import (
+    apply as fix_scfifo_write_latency,
+)
 
 
 RAM_MODEL = '\n'.join(
@@ -33,7 +36,42 @@ endmodule'''
     for name in ('dcfifo_async', 'dcfifo_low_latency', 'dcfifo_mixed_widths', 'dcfifo')
 )
 
-MODEL = RAM_MODEL + '\n' + FIFO_MODEL
+SCFIFO_MODEL = '''module scfifo(clock, aclr, sclr);
+reg [lpm_widthu-1:0] write_latency1;
+reg [lpm_widthu-1:0] write_latency2;
+reg [lpm_widthu-1:0] write_latency3;
+always @(posedge clock or posedge aclr) begin
+    if (aclr) begin
+        write_latency1 <= 1'bx;
+        write_latency2 <= 1'bx;
+    end else if (sclr) begin
+        write_latency1 <= 1'bx;
+        write_latency2 <= 1'bx;
+    end
+    if (data_shown[write_latency2] == 1'b0) empty_flag <= 1;
+    if (data_shown[write_latency1] == 1'b0) empty_flag <= 1;
+    if (showahead_speed) begin
+        write_latency2 <= write_latency1;
+        write_latency3 <= write_latency2;
+        if (write_latency3 !== write_latency2)
+            data_ready[write_latency2] <= 1'b1;
+        if (data_shown[write_latency2]==1'b1)
+            if (write_latency2 !== 1'bx) tmp_q <= mem_data[write_latency2];
+    end else if (showahead_area) begin
+        write_latency2 <= write_latency1;
+        if (write_latency2 !== write_latency1)
+            data_ready[write_latency1] <= 1'b1;
+        if (data_shown[write_latency1]==1'b1)
+            if (write_latency1 !== 1'bx) tmp_q <= mem_data[write_latency1];
+    end else if (legacy_speed) begin
+        write_latency2 <= write_latency1;
+        if (write_latency2 !== write_latency1)
+            data_ready[write_latency1] <= 1'b1;
+    end
+end
+endmodule'''
+
+MODEL = RAM_MODEL + '\n' + FIFO_MODEL + '\n' + SCFIFO_MODEL
 
 LPM_OPTIONAL_SUM_BLOCK = '''    // if sum port is not used
     if (sum === {lpm_widths{1'bz}})
@@ -74,7 +112,7 @@ class SimulationFixTests(unittest.TestCase):
             fixed = result[0].read_text()
             self.assertIn(
                 'Simulation fixes (verilator, altera_mf.v: '
-                'altsyncram_input_pulls, dcfifo_aclr_pull)',
+                'altsyncram_input_pulls, dcfifo_aclr_pull, scfifo_write_latency)',
                 log.getvalue(),
             )
             self.assertNotIn('tri1 clock0;', fixed)
@@ -94,6 +132,48 @@ class SimulationFixTests(unittest.TestCase):
             output = Path(directory) / 'fixed'
             for simulator, enabled in [('questa', True), ('verilator', False)]:
                 self.assertEqual(prepare_simulation_models([source], simulator=simulator, output_dir=output, enabled=enabled), [source])
+            self.assertFalse(output.exists())
+
+    def test_scfifo_invalid_entries_cannot_alias_a_fifo_address(self):
+        fixed = fix_scfifo_write_latency(SCFIFO_MODEL)
+        for stage in (1, 2, 3):
+            self.assertIn(
+                f"reg [lpm_widthu:0] write_latency{stage} "
+                "= {(lpm_widthu+1){1'b1}};",
+                fixed,
+            )
+        self.assertNotIn("<= 1'bx", fixed)
+        self.assertNotIn("!== 1'bx", fixed)
+        for stage in (1, 2):
+            for value in (0, 1):
+                self.assertIn(
+                    f"!write_latency{stage}[lpm_widthu] && "
+                    f"data_shown[write_latency{stage}] == 1'b{value}",
+                    fixed,
+                )
+        self.assertIn(
+            "if (!write_latency2[lpm_widthu] && (write_latency3 !== write_latency2))",
+            fixed,
+        )
+        self.assertEqual(
+            fixed.count("if (!write_latency1[lpm_widthu] && (write_latency2 !== write_latency1))"),
+            2,
+        )
+
+    def test_scfifo_fix_is_scoped_to_its_module(self):
+        unrelated = SCFIFO_MODEL.replace('module scfifo(', 'module unrelated(')
+        fixed = fix_scfifo_write_latency(unrelated + '\n' + SCFIFO_MODEL)
+        self.assertTrue(fixed.startswith(unrelated))
+
+    def test_unexpected_scfifo_model_fails_without_writing_copy(self):
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / 'altera_mf.v'
+            source.write_text(MODEL.replace(
+                "write_latency1 <= 1'bx;", "write_latency1 <= 0;", 1,
+            ))
+            output = Path(directory) / 'fixed'
+            with self.assertRaisesRegex(ValueError, 'Unexpected scfifo write-latency model'):
+                prepare_simulation_models([source], simulator='verilator', output_dir=output)
             self.assertFalse(output.exists())
 
     def test_unexpected_model_fails_without_writing_copy(self):

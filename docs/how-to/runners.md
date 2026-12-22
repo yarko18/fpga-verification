@@ -183,6 +183,9 @@ host-side selection, pass a local value such as
 `quartus_sim_lib="/opt/intelFPGA/quartus/eda/sim_lib"` rather than committing a
 developer's path to a reusable runner. Simulator compatibility fixes are
 applied to copied models; installed Quartus files are never modified.
+For Verilator, this includes preserving invalid pipeline entries in Intel's
+`scfifo` model: its original `X` markers otherwise become address zero and
+can leave a show-ahead FIFO stuck at `empty=1` after the first write.
 
 ## Generated component
 

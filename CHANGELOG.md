@@ -5,6 +5,10 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-2.1
 
 # Changelog
 
+## 2.0.3 - 22/12/2026
+
+- Fix Intel `scfifo` show-ahead simulation stalling after reset in Verilator.
+
 ## 2.0.2 - 22/12/2026
 
 - Support Avalon-MM fixed read/write wait times in the control agent and
