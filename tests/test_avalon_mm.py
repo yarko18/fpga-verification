@@ -1,15 +1,25 @@
 # Copyright 2026 Yaroslav Mariukha
 # SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-2.1
 
-import logging
 import asyncio
+import logging
 
 import pytest
-from pyuvm import uvm_active_passive_enum
+from pyuvm import uvm_active_passive_enum, uvm_component, uvm_root
 
 from cocotbext.avalon import AvalonMMBus, AvalonMMMasterBFM
 from fpga_verification.altera.avalon import AvalonMMAgent
 from fpga_verification.altera.avalon import uvm as avalon_uvm
+
+
+@pytest.fixture(autouse=True)
+def isolated_uvm_hierarchy():
+    """Give each unit test a fresh hierarchy, including parametrized cases."""
+    uvm_root().clear_children()
+    uvm_component.clear_components()
+    yield
+    uvm_root().clear_children()
+    uvm_component.clear_components()
 
 
 class _Signal:
