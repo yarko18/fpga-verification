@@ -1,22 +1,31 @@
 <!--
 Copyright 2026 Yaroslav Mariukha
-SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
+SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-2.1
 -->
 
 # Changelog
 
-## Unreleased
+## 2.0.1 - 22/12/2026
 
+- Add `Quartus Pro` support.
+- Add Quartus Pro component generation with `ip-deploy` and `qsys-generate`,
+  including linked IP catalogues, and document separate Standard/Pro environments.
 - Centralize Quartus installation lookup and simplify the VIP and VVP examples:
   use temporary generated files and the normal Questa launch mode.
 - Add a Quartus Pro VVP TPG smoke-test example with a Python AXI-Stream sink,
   without VVP packet decoding.
 - Detect the selected Quartus version and edition automatically, keeping
   generation tools and simulation models within one installation.
-- Add Quartus Pro component generation with `ip-deploy` and `qsys-generate`,
-  including linked IP catalogues, and document separate Standard/Pro environments.
 - Carry the 1.6.1 Questa source-selection fix into the Pro flow, including
   nested simulation manifests, and document installed VIP/VVP components.
+- Update licence to FPGA Verification Commercial Reciprocity License 2.1.
+- Allow a free 14-day commercial evaluation, including existing projects and
+  evaluation-only CI/CD; further commercial use requires prior written agreement.
+- Remove China from the restricted territories and allow ordinary upstream
+  procurement; retain the prohibition on indirect exports and re-exports to
+  restricted territories.
+- Allow AI-assisted source analysis and RAG; permit AI training only on Public
+  API usage materials, not internal implementation.
 
 ## 1.6.2 - 21/12/2026
 

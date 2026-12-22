@@ -1,5 +1,5 @@
 # Copyright 2026 Yaroslav Mariukha
-# SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
+# SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-2.1
 
 """Label documentation with the version and ref used to build it."""
 

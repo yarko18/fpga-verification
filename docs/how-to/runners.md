@@ -1,6 +1,6 @@
 <!--
 Copyright 2026 Yaroslav Mariukha
-SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
+SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-2.1
 -->
 
 # Simulation runners
@@ -319,10 +319,15 @@ then run the testbench with Questa:
 SIM=questa python run_test.py
 ```
 
-Encrypted Mentor simulation models require a compatible Questa installation
-and any required licenses. Selecting Pro does not make these models usable
-with Verilator. `generate_only=True` checks HDL generation and source
-collection; successful generation does not establish that simulation passes.
+For the VIP/VVP simulation workflow described here, the free
+[Questa-Altera FPGA Starter Edition](https://www.altera.com/products/software-tools/quartus-prime/questa)
+with its free license file is sufficient; a paid Questa license is not
+required for the supported examples. This refers to simulation only, not to
+Quartus Pro or IP licensing for production hardware. Encrypted Mentor
+simulation models still require a compatible Questa installation. Selecting
+Pro does not make these models usable with Verilator. `generate_only=True`
+checks HDL generation and source collection; successful generation does not
+establish that simulation passes.
 
 The testbench must also match the IP's interfaces. For example, VVP components
 with AXI streaming ports need matching BFMs; the Avalon-ST `VIPAgent` cannot

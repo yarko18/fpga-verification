@@ -40,6 +40,8 @@ plugins:
         python:
           paths:
             - src
+          options:
+            show_source: false
 
 hooks:
   - docs/hooks/drawio.py

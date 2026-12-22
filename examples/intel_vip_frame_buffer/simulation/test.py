@@ -1,5 +1,5 @@
 # Copyright 2026 Yaroslav Mariukha
-# SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
+# SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-2.1
 
 """Clock/reset smoke test and one frame read from memory through Frame Buffer II."""
 

@@ -1,9 +1,11 @@
 <!--
 Copyright 2026 Yaroslav Mariukha
-SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
+SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-2.1
 -->
 
 # FPGA Verification
+
+[![Downloads](https://static.pepy.tech/badge/fpga-verification)](https://pepy.tech/projects/fpga-verification)
 
 Reusable Python verification tools currently focused on Altera FPGAs, with
 particular emphasis on video processing and verification of Intel/Altera video
@@ -124,6 +126,34 @@ projects shipped in this repository.
 
 ## License
 
-Project Use may begin immediately but requires a private Notice of Use within
-30 days. See the [notice instructions and template](NOTICE-OF-USE.md). Personal
-Use does not require notice. The complete terms in `LICENSE` control.
+Source-available under the FPGA Verification Commercial Reciprocity License 2.1.
+Personal non-commercial use and private personal modifications are permitted
+without notice. Contributions follow the issue-first process in
+[CONTRIBUTING.md](CONTRIBUTING.md). Independent distribution of modified versions
+is not permitted without prior written agreement.
+
+Commercial use (including internal testing, verification and development of
+commercial products, even when the Software is not part of the product) and
+commercial distribution require a prior written agreement. Eligible companies
+may evaluate an unmodified Official Release for 14 days without prior
+permission, including on existing commercial RTL and in evaluation-only CI/CD.
+Official product verification, routine CI/CD and longer evaluation require
+prior written permission. Institutional
+non-commercial use of an unmodified Official Release requires notice within 30
+days. See the [notice and permission request instructions](NOTICE-OF-USE.md).
+
+All use is subject to the territorial and supply-chain restrictions in Section 6,
+covering all countries and territories listed in Section 2.16 of
+[LICENSE](LICENSE). Indirect re-export through any third country remains
+prohibited. Ordinary upstream purchases of finished components, materials and
+equipment are permitted under Section 6.3. The complete License controls.
+
+### AI and text/data mining
+
+AI-assisted reading, indexing and analysis of public source code and
+documentation are permitted for inference, including debugging and permitted
+contributions. AI training on implementation materials is prohibited.
+Training is permitted only on Public API usage examples and the documented
+API contracts necessary to understand them, without internal implementation.
+See
+[AI-POLICY.md](AI-POLICY.md) and Section 8.1 of [LICENSE](LICENSE).

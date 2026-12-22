@@ -1,8 +1,14 @@
 {#
 Copyright 2026 Yaroslav Mariukha
-SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
+SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-2.1
 #}
 {% extends "base.html" %}
+
+{% block extrahead %}
+  {{ super() }}
+  <meta name="tdm-reservation" content="1">
+  <meta name="tdm-policy" content="{{ config.site_url | e }}ai-policy/">
+{% endblock %}
 
 {% block content %}
   <p class="documentation-version">Documentation: {{ config.extra.documentation_version | e }}</p>

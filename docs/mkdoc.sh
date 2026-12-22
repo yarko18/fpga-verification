@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Copyright 2026 Yaroslav Mariukha
-# SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
+# SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-2.1
 
 set -euo pipefail
 export NO_MKDOCS_2_WARNING=1

@@ -1,9 +1,13 @@
 <!--
 Copyright 2026 Yaroslav Mariukha
-SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
+SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-2.1
 -->
 
 # A practical guide to FPGA Verification
+
+AI systems may read, index and analyze public project materials for inference.
+Training is limited to Public API Usage Materials and must exclude internal
+implementation. See the [AI and text/data mining policy](ai-policy.md).
 
 `fpga-verification` is a Python verification library currently focused on
 Altera FPGAs, with particular emphasis on video processing IP using Avalon-ST Video interfaces,

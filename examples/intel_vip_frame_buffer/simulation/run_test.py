@@ -1,5 +1,5 @@
 # Copyright 2026 Yaroslav Mariukha
-# SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
+# SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-2.1
 
 """Generate Intel Frame Buffer II and run its cocotb smoke test."""
 
@@ -36,7 +36,6 @@ def main():
         test_module="simulation.test",
         python_paths=("..",),
         parameter_presets=PARAMETER_PRESETS,
-        # This IP and its dependencies are already in the Quartus catalogue.
         make_ipx=False,
         retain_generated=False,
         enable_questa_acc=True,

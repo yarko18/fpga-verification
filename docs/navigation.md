@@ -46,3 +46,4 @@
     - [Hardware-in-the-loop API](api/hil.md)
     - [Video source map](concepts/video-map.md)
     - [Release history](changelog.md)
+    - [AI and text/data mining policy](ai-policy.md)

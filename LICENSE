@@ -1,6 +1,6 @@
-# FPGA Verification Commercial Reciprocity License 1.0
+# FPGA Verification Commercial Reciprocity License 2.1
 
-Version 1.0 — 9 October 2026
+Version 2.1 — 22 December 2026
 
 Copyright © 2026 Yaroslav Mariukha. All rights reserved.
 
@@ -15,24 +15,26 @@ does not change the license of any Software version.
 
 ## 1. Purpose
 
-This License permits Personal Use without notice. It also permits a person or
-organization to begin using an unmodified Official Release in a commercial,
-academic, charitable, public-interest, or other project immediately, provided
-that a private Notice of Use is sent within thirty days.
+This License makes the Software source available, not open source under the
+Open Source Definition. Personal non-commercial use and private modifications
+are permitted without notice, subject to all restrictions below. Contributions
+to the Official Project are permitted through its issue-first process.
 
-If a person or organization uses a Covered Change in a project, the
-Corresponding Source of that Covered Change must be submitted to the Official
-Project. The obligation cannot be avoided by moving an actual modification or
-extension of the Software into another library, process, package, plugin, or
-online service, or by obtaining it from a supplier.
+Commercial Use, including internal development, simulation, testing,
+verification and validation of a commercial product, requires a prior written
+agreement even if the Software is never incorporated into or delivered with
+that product, except for the limited evaluation in Section 3.5.
+Commercial Distribution likewise requires prior written agreement.
+Institutional Non-Commercial Use of an unmodified Official Release requires
+notice as described below.
 
-Independent tests, scripts, and workarounds that merely use the Software
-through its documented public interfaces, without modifying, extending,
-replacing, or altering the Software, are not Covered Changes.
+Independent user tests, scripts and integrations that merely use the documented
+public interfaces without modifying or replacing the Software remain independent
+works. The restrictions on use of the Software nevertheless apply.
 
-Selling or otherwise commercially distributing the Software itself, whether
-modified or unmodified, requires a separate written agreement with the
-Licensor.
+All permissions under this License are subject to Section 6 (Restricted
+Territories), including indirect supply chains and downstream customers,
+and Section 8.1 (Artificial Intelligence and Text and Data Mining).
 
 ## 2. Definitions
 
@@ -180,73 +182,7 @@ The fact that source code or another work is internally developed,
 commercially valuable, stored in a private repository, or designated
 confidential does not by itself make it Protected Information.
 
-### 2.14 Required Materials
-
-“Required Materials” means all non-secret source code, interface definitions,
-schemas, scripts, configuration, build files, deployment files, and
-documentation that a person of ordinary skill reasonably needs to build,
-install, operate, test, modify, and, where applicable, self-host a Covered
-Change.
-
-Required Materials do not include Protected Information. Protected Information
-must be removed before publication. Where reasonably practical, omitted secret
-values or data must be replaced with non-secret placeholders or synthetic data
-that permit the published materials to be understood and exercised.
-
-### 2.15 Covered Change
-
-“Covered Change” means:
-
-1. a Modification;
-2. an Externalized Component; or
-3. Required Materials for a Modification or Externalized Component.
-
-Moving functionality out of the Software does not prevent it from being a
-Covered Change.
-
-### 2.16 Corresponding Source
-
-“Corresponding Source” means the preferred form for making changes to a
-Covered Change, together with its Required Materials and a clear description
-of what was added, removed, or changed. Corresponding Source excludes Protected
-Information as provided by Section 4.
-
-### 2.17 Pull Request
-
-“Pull Request” means a publicly accessible proposal to incorporate or reference
-Corresponding Source in the Official Repository, using the contribution
-mechanism provided by the Official Repository.
-
-### 2.18 Qualifying Personal-Use License
-
-“Qualifying Personal-Use License” means a written license that grants every
-natural person, without payment, nondisclosure agreement, or individual
-approval, a worldwide, royalty-free, non-exclusive, and irrevocable right for
-Personal Use to:
-
-1. access the complete source code;
-2. run and use the code;
-3. reproduce the code;
-4. modify the code and create derivative works; and
-5. distribute source code and modified versions for Personal Use.
-
-The license may impose attribution, notice, source-availability, and
-same-license requirements. It may impose separate conditions on Commercial
-Use.
-
-### 2.19 Public External Project
-
-“Public External Project” means a publicly accessible source repository that:
-
-1. contains the complete Corresponding Source of an Externalized Component;
-2. identifies a specific commit or immutable release containing that source;
-3. applies a Qualifying Personal-Use License to that source;
-4. can be accessed without payment, nondisclosure agreement, or individual
-   approval; and
-5. remains available for the entire period of Project Use of the Externalized
-   Component and for at least three years afterward.
-
-### 2.20 Commercial Distribution
+### 2.14 Commercial Distribution
 
 “Commercial Distribution” means selling, offering for sale, licensing,
 sublicensing, renting, leasing, or distributing the Software for monetary
@@ -263,89 +199,195 @@ Using the Software internally or as a tool to develop, test, verify, validate,
 manufacture, operate, maintain, or support another product, service, design, or
 project is not by itself Commercial Distribution.
 
+### 2.15 Covered Change
+
+“Covered Change” means a Modification or Externalized Component, including the
+material necessary to build and use it. It excludes the independent user code
+described in Section 8.
+
+### 2.16 Restricted Territories
+
+“Restricted Territories” means the territories of the following countries:
+
+- Afghanistan;
+- Belarus;
+- Bosnia and Herzegovina;
+- Burundi;
+- Central African Republic;
+- Democratic Republic of the Congo;
+- Guatemala;
+- Guinea;
+- Guinea-Bissau;
+- Haiti;
+- Iran;
+- Iraq;
+- Lebanon;
+- Libya;
+- Mali;
+- Myanmar;
+- Nicaragua;
+- Niger;
+- North Korea (Democratic People's Republic of Korea);
+- Russia (Russian Federation);
+- Serbia;
+- Somalia;
+- South Sudan;
+- Sudan;
+- Tunisia;
+- Turkey (Türkiye);
+- Venezuela;
+- Yemen;
+- Zimbabwe.
+
+It also includes the following specifically identified territories:
+
+- Transnistria (region of the Republic of Moldova);
+- Crimea, including Sevastopol (Ukraine);
+- the areas of Ukraine's Donetsk oblast under the de facto control of Russia or the entity referred to as the 'Donetsk People's Republic'; and
+- the areas of Ukraine's Luhansk oblast under the de facto control of Russia or the entity referred to as the 'Luhansk People's Republic'.
+
+These geographic designations are used solely to define the scope of the
+restrictions in this License and do not imply recognition of any claim to
+sovereignty or statehood. The specific references to areas of Ukraine and
+Moldova do not by themselves restrict the remainder of either country.
+
+### 2.17 Restricted Party
+
+“Restricted Party” means any person or entity located, established, registered,
+or ordinarily operating in a Restricted Territory, or acting on behalf of or
+for the benefit of such an entity or its operations there. An organization
+with business operations in a Restricted Territory, including through its
+branches or controlled subsidiaries, is a Restricted Party regardless of where
+its headquarters, incorporation, development team, or particular project is
+located. Nationality or citizenship alone does not determine Restricted Party
+status.
+
+### 2.18 Related Product and Supply Chain
+
+“Related Product” means any hardware, software, component, service, design,
+technology, or other offering whose development, research, prototyping,
+simulation, testing, verification, validation, manufacture, operation, delivery,
+maintenance, or support is directly or indirectly assisted by the Software.
+It includes downstream products incorporating or materially relying on that
+offering, whether or not the Software, its code, or its outputs are delivered
+with the product.
+
+“Supply Chain” means the direct and indirect parties involved in developing,
+funding, supplying, acquiring, distributing, exporting, re-exporting,
+integrating, operating, or otherwise receiving or benefiting from a Related
+Product or its associated project, including customers of customers and
+subsequent recipients at any number of levels. Ordinary upstream procurement
+expressly permitted by Section 6.3 is excluded from this definition solely
+to the extent of that permission.
+
 ## 3. License Grant
 
-Subject to compliance with this License, the Licensor grants each recipient a
-worldwide, royalty-free, non-exclusive copyright license, revocable only as
-provided by Section 12, to:
+Subject to all terms of this License, including Sections 6 and 8.1, the Licensor grants
+each recipient a worldwide, royalty-free, non-exclusive copyright license,
+revocable only as provided in Section 12, to:
 
-1. use and run the Software;
-2. reproduce the Software;
-3. modify the Software and create derivative works;
-4. distribute the Software and permitted derivative works other than through
-   Commercial Distribution; and
-5. make the Software available to others other than through Commercial
-   Distribution.
+1. obtain, reproduce, install and use the Software for Personal Use;
+2. privately modify the Software for Personal Use under Section 4;
+3. prepare and submit contributions to the Official Project under Sections 4
+   and 5;
+4. engage in Institutional Non-Commercial Use of an unmodified Official Release
+   subject to Section 3.1;
+5. redistribute verbatim Official Releases on a non-commercial basis subject
+   to Section 9; and
+6. obtain, reproduce, install and use an unmodified Official Release for
+   the limited evaluation expressly permitted by Section 3.5.
 
-Personal Use is permitted without a Notice of Use. Project Use may begin
-immediately and is permitted subject to the Notice of Use requirement below
-and, where a Covered Change is involved, Sections 4 through 8.
+The AI analysis and Public API usage training permissions in Section 8.1
+are separate from permission to use the Software in a project.
 
-Unmodified Official Use does not by itself require a Pull Request. Independent
-tests, scripts, integration code, and workarounds described in Section 2.10 do
-not require a Pull Request.
+All other rights are reserved. Except as expressly permitted by Sections
+3.5 and 8.1, Commercial Use and Commercial Distribution require prior
+written agreement. Organizational use or distribution of a Covered Change
+outside the contribution process also requires prior written agreement.
+The territorial prohibitions in Section 6 apply regardless of the category
+of use.
 
-No person or organization is required to accept this License. However, nothing
-else grants permission to copy, install, modify, distribute, or engage in
-Project Use of the Software. By performing any of those acts, the person or
-organization accepts this License and agrees to comply with it.
+Nothing in this License limits rights that cannot be restricted by contract
+or copyright license under applicable mandatory law. No person is required
+to accept this License merely to read the publicly available source. Exercise
+of the permissions granted by this License is conditional on compliance with
+its terms.
 
-### 3.1 Notice of Project Use
+### 3.1 Notice and Request for Permission
 
-A natural person or legal entity responsible for beginning Project Use must
-send a private Notice of Use to `yarko@proton.me` no later than thirty calendar
-days after that Project Use begins.
+Except as expressly permitted by Sections 3.5 and 8.1, the person or entity
+responsible for Commercial Use or Commercial Distribution must send a private request to `yarko@proton.me` before beginning that activity
+and obtain the prior written agreement required by Section 3.2. The person or
+entity responsible for Institutional Non-Commercial Use must send a private
+Notice of Use no later than thirty calendar days after that use begins.
 
-The Notice of Use may use any written format, must contain the following, and
-need contain no additional project details:
+The request or notice must contain:
 
-1. the name of the natural person, legal entity, or organized project;
-2. the version of the Software initially used;
-3. a general, non-confidential category of the project or activity; and
-4. a contact name or contact address.
+1. the legal name of the responsible organization, or the name of the
+   responsible natural person or organized project if there is no organization;
+2. country of registration, if applicable, and countries of operation;
+3. industry or application domain;
+4. general, non-confidential end-product or research-output category;
+5. Software version initially used or proposed for use;
+6. contact name or role-based contact address; and
+7. a declaration confirming compliance with Section 6, including the absence
+   of prohibited direct and indirect territorial connections and the
+   applicable supply-chain verification obligations; and
+8. a declaration confirming compliance with the AI and text/data mining
+   restrictions in Section 8.1.
 
-The notice must not contain Protected Information. No confidential or internal
-project name, customer name, product design, source code, test data, result,
-architecture, or other secret detail is required. If no legal entity is
-responsible for the project, a generic project identifier is sufficient.
+Customer names, confidential project names, detailed product designs, source
+code, test results, credentials, or other Protected Information are not required
+in an ordinary request or notice. See `NOTICE-OF-USE.md` and
+`PRIVACY-NOTICE.md`.
 
-Project Use does not require prior approval and may begin before the notice is
-sent. A Notice of Use is required once for each project or organized activity.
-Employees and other individuals covered by a notice from the responsible legal
-entity do not send separate notices for the same project. No annual or other
-periodic confirmation is required merely because the same use continues.
-Updating the Software within the same project does not require another notice;
-the notice identifies the version with which that Project Use began.
+One request or notice is required for each distinct project or organized
+activity. Individuals covered by their organization's submission do not
+submit separate notices for the same project. Updating the Software within
+the same authorized or notified activity does not by itself require a new
+submission, subject to any written agreement. The licensee must promptly
+update materially changed information, report prohibited or reasonably
+suspected territorial connections as required by Section 6, and obtain new
+written permission before expanding commercial use beyond the agreed scope.
 
-Notice information is handled as described in the privacy notice shipped with
-the applicable release.
+Submitting a notice, request, contribution or CLA does not grant commercial
+permission. Silence, receipt, acknowledgment, or failure to respond does not
+constitute consent.
 
-Sending a Notice of Use does not replace the contribution obligation for a
-Covered Change and does not authorize Commercial Distribution.
+### 3.2 Prior Written Agreement for Commercial Use and Distribution
 
-### 3.2 Commercial Distribution Requires a Separate Agreement
+Except as expressly permitted by Sections 3.5 and 8.1, Commercial Use and
+Commercial Distribution are prohibited unless the Licensor
+and the responsible licensee have concluded a separate written agreement
+expressly authorizing the relevant activity before it begins. The agreement
+may specify scope, duration, fees and other terms. Permission to use the
+Software commercially does not by itself permit Commercial Distribution or
+organizational use or distribution of Covered Changes.
 
-This License does not grant permission for Commercial Distribution of the
-Software, whether modified or unmodified.
+For clarity, this restriction applies when the Software is used solely as an
+internal development, testing, simulation, verification, validation,
+automation, CI/CD, research, prototyping, manufacturing or infrastructure tool
+for a Commercial Product, including an unreleased product. It applies to
+contractors, consultants and service providers, direct and indirect use, and
+paid services relying on the Software. It applies regardless of whether the
+Software or any of its code is part of the final product, whether it is
+provided to the customer, or whether the product generates revenue yet.
 
-A person or organization wishing to engage in Commercial Distribution must
-first obtain a separate written agreement from the Licensor. Requests may be
-sent to `yarko@proton.me`. Sending a request or Notice of Use does not itself
-grant permission.
+A written commercial agreement does not waive Section 6 under this License.
+No commercial activity, including evaluation, may begin until all applicable
+license conditions,
+including territorial restrictions and the prior verification obligations,
+have been satisfied.
 
-This restriction concerns commercial distribution or commercial provision of
-the Software itself. It does not prohibit permitted Project Use of the Software
-as an internal or supporting tool for any product, service, design, research
-activity, or project, including one that is sold or otherwise commercialized,
-provided that the notice and contribution obligations of this License are met.
+### 3.3 Organizational Modifications
 
-For clarity, internal use, consulting in which the Software remains an internal
-tool of the consultant, charging for human support rather than for receipt of
-the Software, and publishing results produced with the Software are not by
-themselves Commercial Distribution. Delivering a copy of the Software to a
-customer as part of a paid deliverable is Commercial Distribution.
+Organizational use of a Covered Change, commercial or non-commercial, requires
+prior written agreement expressly authorizing that Covered Change and its use,
+except for the limited preparation and testing of contributions allowed by
+Section 4. Neither a Notice of Use nor an ordinary commercial-use agreement
+by itself authorizes organizational modifications.
 
-### 3.3 Patent Grant from Licensor
+### 3.4 Patent Grant from Licensor
 
 To the extent the Licensor controls patent claims necessarily infringed by the
 Software, the Licensor grants each compliant licensee a worldwide,
@@ -359,203 +401,342 @@ contribution incorporated into the Software infringes a patent, the patent
 licenses granted to that licensee under this License terminate on the date the
 litigation is filed.
 
-## 4. Project Contribution Obligation
+### 3.5 Limited 14-Day Commercial Evaluation
 
-A licensee engaging in Project Use of, with, or through a Covered Change must
-submit its Corresponding Source through a Pull Request no later than thirty
-calendar days after that Project Use of the Covered Change first begins.
+An otherwise eligible organization may obtain, reproduce, install and use an
+unmodified Official Release without charge, prior notice or prior written
+commercial agreement solely to assess its suitability for prospective commercial
+use, for one period of 14 consecutive calendar days. The period starts on the
+first download, installation or execution for that evaluation, whichever is
+first (day one). Mere reading of public source or documentation does not
+start the period.
 
-Later changes may be batched, but while materially updated versions of a
-Covered Change remain in Project Use, updated Corresponding Source must be
-submitted at least once during every thirty consecutive calendar days.
+Evaluation may include testing on an existing commercial product or RTL
+design, experimental integration into existing CI/CD workflows, trial
+regressions, compatibility checks and performance benchmarking. Such activities
+must serve solely to evaluate the Software itself. Evaluation results may not
+be relied on for official product verification, validation, acceptance,
+sign-off, release decisions, delivery of paid services or routine production
+CI/CD. Temporary evaluation-only jobs in an existing CI/CD environment are
+permitted. Independent caller-side tests and integrations using documented
+public interfaces are permitted.
 
-A “Material Update” is an update that affects functionality, public or private
-interfaces, compatibility, observable behavior, a bug fix, or a security fix.
-Comments, formatting, documentation-only changes, and renaming local symbols
-without changing behavior are not Material Updates.
+This exception does not authorize Covered Changes, Commercial Distribution,
+or any otherwise prohibited activity. Sections 6 and 8.1 and all other
+applicable restrictions remain in force, including prior territorial checks.
 
-The obligation applies to a licensee that creates, receives, obtains, licenses,
-uses, integrates, deploys, controls, directs, commissions, funds, or arranges
-the creation or provision of the Covered Change. It applies whether the Covered
-Change is supplied by the licensee, an employee, contractor, consultant,
-affiliate, vendor, service provider, or another person.
+The period is shared by the organization and persons acting on its behalf.
+Reinstallation, upgrades, changes of accounts, machines or personnel, or
+transfer to an affiliate or contractor do not restart or extend it.
+Before any non-evaluation commercial use, or continued evaluation beyond
+14 days, the organization must obtain written agreement under Sections 3.1
+and 3.2. A pending request does not extend the period. At expiry, the
+organization must cease use and disable evaluation jobs unless the
+appropriate written agreement has been concluded.
 
-A licensee may not avoid the obligation by outsourcing work, purchasing or
-licensing a component, using a hosted service, arranging for another person to
-operate the component, or lacking possession of its source code. If the
-licensee does not have the rights and materials necessary to satisfy this
-Section, the licensee may not engage in Project Use of that Covered Change
-under this License.
+## 4. Permitted Modifications
 
-Protected Information is not required to be published. The licensee must submit
-the non-secret portions of the Covered Change and, where reasonably practical,
-replace omitted secrets with placeholders or synthetic data. If Protected
-Information is inseparable from the Covered Change and prevents submission of
-meaningful Corresponding Source, the licensee must obtain a separate written
-agreement from the Licensor before the contribution deadline in order to
-continue that Project Use.
+A natural person may make and use private modifications solely for Personal
+Use, without permission or notice, provided no modified copy or Covered Change
+is made available to anyone else except through the contribution process in
+Section 5. Private Personal Use is not employment, consulting, contract work,
+or use on behalf of an organization.
 
-## 5. Pull Request Requirements
+Any eligible contributor may prepare modifications solely for proposed
+incorporation into the Official Project, including the testing reasonably
+necessary to validate the proposed contribution itself. This exception does
+not authorize using the Software or a modification to develop, test, verify,
+validate, or support a commercial product or an independent organizational
+project, and does not authorize Commercial Use or Commercial Distribution.
 
-The Pull Request must:
+Outside the permissions above, the creation, use, publication, distribution,
+licensing, or provision of Covered Changes as a standalone or alternative
+implementation is prohibited without prior written agreement. This includes
+unapproved organizational use of a private fork and use of a modified version
+obtained from another party.
 
-1. be public;
-2. follow the contribution process documented in `CONTRIBUTING.md`;
-3. identify the Software version and Covered Change;
-4. contain the complete non-secret Corresponding Source, or satisfy the Public
-   External Project alternative in Section 6;
-5. include build, test, and self-hosting instructions where applicable;
-6. describe all additions, removals, external dependencies, and material
-   runtime interactions;
-7. identify in general terms any category of Protected Information that was
-   removed, without disclosing that information; and
-8. comply with the contribution format and automated checks reasonably
-   documented by the Official Project.
+## 5. Official Contribution Process
 
-The Licensor is not required to review, accept, merge, publish a release
-containing, maintain, or support a Pull Request.
+Contributors must first open an issue describing the proposed change, then
+prepare and submit it through a pull request to the Official Repository,
+following `CONTRIBUTING.md`. A temporary public or private fork or branch
+may be created and made available only as reasonably necessary to prepare,
+review, and merge that contribution. This is not permission to publish
+independent releases, promote an alternative project, or provide modified
+packages or services to others.
 
-The contribution obligation is satisfied when a complete and compliant Pull
-Request is submitted. Rejection or closure by the Licensor does not by itself
-place the submitter in breach. If the Pull Request is not merged, the submitter
-must keep its source branch or linked Public External Project publicly
-available for the period required by Section 6.
+A rejected, withdrawn, or closed contribution may be retained privately for
+permitted Personal Use. The contributor must stop independently publishing or
+maintaining the contribution fork or branch and remove its publicly accessible
+modified copy when no longer necessary for the contribution process, to the
+extent within the contributor's control. Official issue and pull-request
+history may remain available. No provision purports to restrict rights granted
+to a hosting service or its users under mandatory law or the service's
+applicable terms; such rights do not create an additional license for
+independent use or distribution of the Software.
 
-### 5.1 Security-Sensitive Changes
+Contributors must accept the applicable Individual or Corporate CLA before
+merge. The Licensor may accept, reject, or close any contribution and is not
+required to provide a review, merge, or release.
 
-When immediate publication would disclose an unremediated security
-vulnerability, the licensee may temporarily satisfy the contribution deadline
-by privately notifying `yarko@proton.me` and providing a sufficient description
-of the issue and affected change without including credentials, personal data,
-or unrelated Protected Information.
+Security-sensitive contributions must be reported privately to
+`yarko@proton.me` before public disclosure where disclosure would expose an
+unremediated vulnerability. Never submit Protected Information.
 
-The complete public Pull Request must be submitted when the vulnerability is
-remediated or no later than ninety calendar days after the private notice,
-whichever occurs first. A longer embargo requires a separate written agreement
-with the Licensor.
+## 6. Restricted Territories
 
-### 5.2 Unavailable Contribution Mechanism
+### 6.1 Prohibited Use and Supply
 
-The licensee may satisfy the contribution deadline by publishing the
-Corresponding Source as a Public External Project and attempting to send its
-durable URL and exact commit identifier to `yarko@proton.me` when:
+Notwithstanding any other permission in this License, no recipient may,
+directly or indirectly:
 
-1. the Official Repository has no functioning Pull Request mechanism for seven
-   consecutive days;
-2. the licensee’s account is blocked from using that mechanism;
-3. access to the mechanism is unavailable in the licensee’s country;
-4. the Official Repository is archived, removed, or publicly declared closed;
-   or
-5. the Licensor does not respond to a contribution-mechanism inquiry for thirty
-   consecutive days.
+1. use, install, execute, modify, distribute, make available, or provide access
+   to the Software or a Covered Change in a Restricted Territory, or for,
+   on behalf of, or for the benefit of a Restricted Party;
+2. use the Software or a Covered Change if the recipient is a Restricted
+   Party, including an organization with operations in a Restricted Territory
+   even when the particular use is elsewhere;
+3. use the Software in connection with a project or Related Product involving
+   a Restricted Party in its Supply Chain;
+4. use the Software to assist any Related Product that is intended for,
+   supplied, sold, exported, re-exported, transferred, integrated for,
+   deployed, operated, maintained, or otherwise made available in a Restricted
+   Territory or to a Restricted Party, directly or indirectly; or
+5. cause, authorize, facilitate, or arrange prohibited activity through any
+   affiliate, contractor, supplier, customer, distributor, intermediary,
+   external service, or other person.
 
-The licensee must submit the Pull Request within thirty days after the
-mechanism becomes reasonably available to it again. If the Official Repository
-has been permanently closed without a designated successor, publication as a
-Public External Project permanently satisfies the Pull Request requirement.
+These prohibitions apply at every level of the Supply Chain, including
+customers of customers and later downstream recipients, with no numerical
+limit on intermediary links. A sale, integration or transfer through any
+third country, including China, does not remove a prohibited connection. They apply whether or
+not the Software is part of a Related Product or ever reaches its recipient,
+and whether or not the activity is commercial.
 
-## 6. Public External Project Alternative
+### 6.2 Verification, Downstream Obligations and Changes
 
-An Externalized Component does not have to be copied into the Official
-Repository if the licensee:
+Before beginning Project Use (including a Section 3.5 evaluation), and before
+entering into relevant supply,
+distribution, customer or other arrangements, a licensee must conduct
+reasonable risk-based due diligence regarding Restricted Parties,
+destinations, end use, intermediaries and downstream transfers. It must
+continue such checks throughout Project Use and relevant transfers, keep
+reasonable records, and take reasonable steps to verify information received
+from counterparties rather than relying solely on formal registration or an
+initial destination. Uncertainty, lack of direct contractual relationship, or
+use of intermediaries does not excuse the duty to investigate and does not
+authorize prohibited use.
 
-1. publishes it as a Public External Project;
-2. submits a Pull Request to the Official Repository containing a durable link
-   to the exact commit or immutable release;
-3. documents how the Software communicates with the Externalized Component;
-4. supplies all non-secret client and server source, API definitions, schemas,
-   build files, deployment files, and instructions needed to operate and
-   self-host the component; and
-5. keeps the linked source available for the period stated in Section 2.19.
+The licensee must impose corresponding territorial and anti-circumvention
+restrictions in its relevant contracts with direct counterparties, require
+those counterparties to pass equivalent obligations to subsequent parties
+throughout the Supply Chain, and take reasonable measures to monitor and
+enforce those restrictions. The licensee must not proceed with an activity
+when it cannot reasonably establish compliance or has unresolved reasonable
+grounds to suspect a prohibited connection. The absolute prohibitions in
+Section 6.1 are not reduced to a knowledge or intent standard by this
+due-diligence provision.
 
-Publishing only a client, wrapper, SDK, API description, binary, container
-image, hosted endpoint, or generated artifact is not sufficient when other
-source code is needed to reproduce the functionality.
+On discovering a prohibited connection, or reasonably suspecting one that
+cannot promptly be resolved, the licensee must immediately suspend the
+affected use and related transfers within its control, take reasonable
+measures to prevent further prohibited transfers, and promptly notify the
+Licensor at `yarko@proton.me` without disclosing Protected Information.
+Use may resume only once compliance is established and any required written
+reinstatement under Section 12 is obtained.
 
-This alternative does not permit relicensing any portion of the Software that
-is incorporated into the Externalized Component. Such portions remain subject
-to this License.
+On reasonable request, the licensee must provide proportionate, non-secret
+evidence of compliance, such as a confirmation of the checks performed and
+contractual flow-down obligations. Confidential information may be addressed
+through a separately agreed confidential verification mechanism. An ordinary
+Notice of Use does not require disclosure of customer names or market lists.
 
-Merely linking to an independently owned Public External Project does not grant
-the Licensor a right to commercially relicense that project. Its qualifying
-license governs the independent code. Code copied into or directly submitted
-through the Pull Request remains subject to Section 10 and any applicable
-contributor agreement.
+The licensee remains responsible for its own compliance and the obligations
+expressly imposed on it by this License. This License does not purport to bind
+a third party that has not accepted it; the required contractual flow-down is
+a separate obligation of the licensee.
+
+### 6.3 Ordinary Upstream Procurement
+
+Notwithstanding Section 6.1(3) and to the extent necessary to give effect to
+this narrow exception, an otherwise eligible licensee may, subject to
+applicable law, purchase, import and use finished components, materials,
+parts and equipment from a Restricted Territory or Restricted Party solely
+as ordinary upstream inputs to an otherwise permitted project or Related
+Product. Their origin and payment of the ordinary purchase price do not
+by themselves constitute a prohibited connection or Restricted Party status.
+
+This exception applies only where the supplier has no access to the
+Software, does not use it or a Covered Change for the licensee, and does not
+perform project-specific design, development, verification, testing,
+integration, manufacturing services or other work on the Related Product
+assisted by the Software. It does not permit the licensee to act on behalf
+of a Restricted Party or operate in a Restricted Territory, or make the
+Software, Covered Changes or Related Products available to one.
+
+The exception applies to inbound procurement only, not onward supply,
+exports, re-exports, downstream integration, deployment or any other
+prohibited activity. The contractual flow-down obligations in Section 6.2
+do not arise solely from an eligible ordinary upstream purchase. The
+licensee must reasonably establish that the purchase qualifies for this
+exception and that the remaining project and downstream chain comply with
+Section 6.
 
 ## 7. No Externalization, Supplier, or Service Loophole
 
-A licensee may not avoid the obligations of this License by separating an
-actual Modification or extension from the Software, placing it behind an
-interface, or arranging for a different person or organization to provide it.
-The technical location, repository, process boundary, address space, machine,
-network, ownership arrangement, contractual arrangement, supplier relationship,
-or deployment model of a Covered Change does not determine whether it is
-covered.
+A licensee may not circumvent the restrictions on Covered Changes, Commercial
+Use, Commercial Distribution or territorial use by externalizing functionality,
+using wrappers or APIs, outsourcing work, acquiring a component or service
+from another party, or running the Software on another machine or network.
+Ordinary upstream procurement within Section 6.3 is not circumvention.
 
-In particular, the obligations apply when functionality is moved into or
-implemented as:
-
-1. a separately distributed library or package;
-2. a dynamically loaded module or plugin;
-3. a helper executable or subprocess;
-4. generated code or configuration;
-5. a local or remote API;
-6. a hosted or online service;
-7. a component supplied by a contractor, affiliate, vendor, or service
-   provider; or
-8. a component operated for the licensee by another person.
-
-This Section does not turn independent tests, scripts, integration code, or
-workarounds described in Section 2.10 into Covered Changes.
+The same restrictions apply to actual extensions or replacements of Software
+functionality implemented in libraries, packages, plugins, subprocesses,
+generated artifacts, local or remote services and other Externalized
+Components. Technical or organizational separation does not determine whether
+a Covered Change is covered. This Section does not turn independent user code
+described in Section 8 into a Covered Change.
 
 ## 8. Exclusions and Boundaries
 
-The following are not Covered Changes solely because they interact with the
-Software:
+The following are not Covered Changes solely because they interact with
+the Software:
 
-1. an unmodified, generally available third-party dependency not specifically
-   designed or adapted for the Software;
-2. an operating system, language runtime, compiler, FPGA toolchain, simulator,
-   standard protocol implementation, or system library;
-3. a generally available hosting, source-control, package-index, or continuous
-   integration service;
-4. a product, service, design, research subject, project, or other subject under
-   test, merely because the Software tests, verifies, validates, develops, or
-   otherwise interacts with it;
-5. independent product-specific tests, scripts, test data, integration code,
-   or workarounds that merely use documented public interfaces without
+1. unmodified, generally available third-party dependencies;
+2. operating systems, language runtimes, compilers, FPGA toolchains,
+   simulators, standard protocol implementations, and system libraries;
+3. generally available hosting, source-control, package-index and CI services;
+4. a product, service, design, research subject or project under test merely
+   because the Software tests, verifies or otherwise interacts with it; and
+5. independent product-specific tests, scripts, test data, integration code
+   and workarounds that merely use documented public interfaces without
    modifying, extending, replacing, or altering the Software or its runtime
-   behavior; or
-6. Protected Information removed as permitted by Section 4.
+   behavior.
 
-These exclusions do not apply to modifications of those items that are
-specifically designed or materially adapted to externalize a Covered Change.
+No provision requires publication of such independent code or products, and
+the license governing independently owned third-party code is not altered.
+These exclusions do not exempt use of the Software in connection with those
+items from Sections 3 and 6.
 
-## 9. Distribution Other Than Commercial Distribution
+### 8.1 Artificial Intelligence and Text and Data Mining
 
-Commercial Distribution is not permitted without the separate written
-agreement required by Section 3.2.
+For purposes of this Section:
 
-A person distributing the Software or a Covered Change other than through
-Commercial Distribution must:
+- “AI System” means any artificial intelligence or machine-learning system,
+  including language models, code models, generative models, coding assistants,
+  autonomous agents, and their local, hosted, proprietary or open-weight
+  implementations.
+- “Public API” means the interfaces expressly documented by the Official Project
+  for use by callers, including their published names, signatures, parameters,
+  types, return values, documented behavior and usage contracts. It does not
+  include an implementation merely because its source is publicly accessible
+  or a Python symbol happens to be importable.
+- “Public API Usage Materials” means independent caller-side code and officially
+  published examples of how to use the documented Public API, including tests,
+  integrations, prompts and explanations demonstrating that use, and the API
+  signatures and usage contracts reasonably necessary to understand those
+  examples. These materials must not contain or reproduce internal
+  implementation code, private interfaces, internal tests, algorithms,
+  implementation-specific explanations, or representations that disclose or
+  reconstruct the internal implementation. The exception does not extend to
+  the documentation or repository as a whole.
 
-1. provide a copy of this License;
-2. preserve copyright, attribution, license, and modification notices;
-3. identify material changes and their authors;
-4. provide the Corresponding Source of any Covered Change required by this
-   License; and
-5. impose no terms that prevent a recipient from exercising the rights granted
-   by this License.
+**Permitted AI reading and analysis.** Subject to the other applicable terms
+of this License, AI Systems may discover and index the project, read and
+analyze its publicly accessible source code, documentation, tests, repository
+history and Public API, explain how the Software works, assist with debugging,
+and help prepare modifications permitted under Sections 4 and 5 or a separate
+written agreement. This includes local and hosted coding assistants, ordinary
+search indexes, retrieval-augmented generation (RAG), embeddings and internal
+knowledge indexes used for search, reference or inference, rather than model
+training. Such materials may be processed and retained for these purposes
+provided they are segregated from training data and not used or provided for
+prohibited model development. Mere discovery, reading, indexing and analysis
+of public materials for inference do not by themselves require a Notice of
+Use or commercial-use agreement. This permission does not independently authorize
+distribution, commercial project use or creation of substitute implementations
+otherwise restricted by this License.
 
-A recipient receives rights directly from the Licensor under this License and
-must independently comply with its conditions.
+**No training on implementation or other non-exempt materials.** Except for
+Public API Usage Materials as expressly permitted below, no permission is
+granted to use any licensed project materials for training, pretraining,
+continued training, fine-tuning, reinforcement learning, model distillation,
+self-improvement or any other process intended to develop, update, improve or
+transfer the learned capabilities of an AI System. The prohibition covers
+collection, scraping, extraction, reproduction, preparation, inclusion in
+training or model-development datasets, provision and use for those purposes,
+including training signals, feedback, labels, embeddings used for training,
+synthetic training data and derivative datasets. It applies to implementation
+code, object code, internal tests, private interfaces, implementation history,
+and documentation or representations of implementation, including prompts,
+outputs, summaries and transformed materials that contain or disclose such
+information. It applies regardless of whether training is local or hosted,
+commercial or non-commercial, or performed by a provider or intermediary.
+An inference-only index must not be repurposed as a training dataset.
+
+**Public API usage training exception.** AI Systems may be trained on Public
+API Usage Materials, including independent examples of calling the Public
+API and officially published caller-side examples, but not on the underlying
+implementation. AI providers may collect, prepare and include these limited
+materials in training datasets for the purpose of learning how to use the
+Public API. This exception permits commercial as well as non-commercial
+training on those materials, without a separate commercial-use agreement
+solely for the reproduction and processing of those materials for that
+purpose. It does not authorize commercial execution or use of the Software
+itself (including generating training examples by running it for a commercial
+project), except where independently authorized under Section 3, distribution of the Software or Covered Changes, or any activity
+prohibited by Section 6. It does not impose restrictions on independently
+owned third-party materials that are not subject to this License.
+
+**Third-party AI services.** A recipient may provide implementation materials
+to a local or hosted AI service for permitted inference or retrieval only.
+When using a third-party service, the recipient must use terms and settings
+that exclude those materials and implementation-revealing prompts, outputs
+and indexes from training, fine-tuning and other model-development datasets,
+and must not knowingly allow onward provision for such purposes. If those
+safeguards are unavailable, the recipient must not submit non-exempt
+materials to that service. Retention for permitted inference or retrieval
+is not itself prohibited.
+
+Ordinary human reading, compilation, execution, testing, static analysis and
+conventional development tools are not prohibited by this Section solely
+because they process the Software. Using the Software to verify a product
+that itself contains AI does not by itself constitute training an AI System
+on the Software, but remains subject to the commercial-use, territorial and
+other applicable restrictions.
+
+To the maximum extent permitted by applicable law, the Licensor expressly
+reserves rights for text and data mining (including under Article 4(3) of
+Directive (EU) 2019/790 and applicable implementing law) and for AI training
+and automated extraction outside the permissions above. Public availability
+does not constitute consent to prohibited training. Machine-readable notices,
+repository agent instructions and documentation access settings communicate
+these restrictions; their absence or circumvention does not grant permission.
+Nothing in this Section restricts rights that cannot lawfully be restricted
+under mandatory applicable law, or changes licenses applicable to independent
+third-party works. The Licensor's own rights as copyright holder are
+unaffected. Any additional permission must be expressly granted in a separate
+written agreement by the relevant rightsholder.
+
+## 9. Redistribution
+
+Non-commercial redistribution of verbatim Official Releases is permitted
+subject to Sections 3 and 6, provided the distributor preserves the complete
+license, notices and attribution, identifies the exact Official Release, and
+imposes no terms that prevent recipients from exercising rights under this
+License. Each recipient must comply independently.
+
+No modified version or Covered Change may be distributed or made available
+outside Section 5 without express prior written agreement. Commercial
+Distribution of any version requires a prior written agreement under
+Section 3.2.
 
 ## 10. Contribution License Grant
 
 Each person or organization intentionally submitting source code or other
-copyrightable material to the Official Project, whether voluntarily or to
-satisfy this License, grants the Licensor a perpetual, irrevocable, worldwide,
-non-exclusive, royalty-free, transferable, and sublicensable license to:
+copyrightable material to the Official Project grants the Licensor a perpetual,
+irrevocable, worldwide, non-exclusive, royalty-free, transferable, and
+sublicensable license to:
 
 1. use, reproduce, modify, and prepare derivative works of the submission;
 2. publicly display, publicly perform, distribute, and make it available;
@@ -575,7 +756,7 @@ transfer the contribution, alone or as part of the Software.
 
 The contributor represents that it has the authority to make these grants and
 will identify any known third-party material or restrictions in the Pull
-Request.
+Request or other designated contribution submission.
 
 Every contribution is also subject to the individual or corporate contributor
 agreement identified by the Official Project’s contribution process. To the
@@ -600,13 +781,19 @@ Rights granted by this License terminate automatically upon material breach.
 For a first non-willful breach, the rights are automatically and permanently
 reinstated if the licensee cures the breach before receiving written notice or
 within thirty calendar days after receiving written notice from the Licensor.
+This automatic reinstatement does not apply to prohibited territorial use,
+unauthorized Commercial Use or Commercial Distribution, prohibited AI use
+under Section 8.1, or unauthorized use or distribution of a Modification. In those cases, reinstatement requires
+express written authorization from the Licensor and satisfaction of all
+applicable conditions.
 
 After a repeated or willful breach, rights are reinstated only by an express
 written statement from the Licensor. An uncured breach remains subject to
 enforcement by the applicable copyright holders.
 
 Termination does not eliminate obligations that arose before termination,
-including source-availability and contribution-license grants.
+including contribution-license grants and obligations concerning prohibited
+use, notices, records and confidential information.
 
 Termination of one licensee’s rights does not terminate rights that a
 downstream recipient independently received and continues to exercise in
@@ -643,9 +830,10 @@ the Licensor expressly identifies that version as licensed under this License.
 Earlier versions remain available under the licenses that applied when those
 versions were released.
 
-Each version of the Software remains governed by the version of this License
-expressly applied to that Software version. A later revision of this License
-does not apply retroactively.
+Each version of the Software remains governed by the exact text of this License
+expressly applied to that release or commit. A later revision of this License,
+even if it retains the same license identifier or version number, does not
+apply retroactively to earlier releases, commits, or copies.
 
 ## 17. Governing Law, Venue, Language, and Notices
 
@@ -673,4 +861,4 @@ address for future notices.
 Until and unless this License is assigned a standard SPDX identifier, software
 using it should refer to it as:
 
-`LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0`
+`LicenseRef-FPGA-Verification-Commercial-Reciprocity-2.1`

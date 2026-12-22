@@ -1,11 +1,18 @@
-fpga-verification 1.1.1
+fpga-verification 2.0.1
 
 Copyright 2026 Yaroslav Mariukha
 
 This version is licensed under the FPGA Verification Commercial Reciprocity
-License 1.0, identified as:
+License 2.1, identified as:
 
-LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
+LicenseRef-FPGA-Verification-Commercial-Reciprocity-2.1
 
-Releases up to and including version 1.1.0 remain governed by the licenses
-that accompanied those releases.
+Earlier releases remain governed by the licenses that accompanied them.
+This change does not retroactively alter earlier license grants.
+
+AI reading and analysis of public project materials for inference are permitted.
+AI training on implementation is prohibited; training is permitted only on
+Public API Usage Materials under Section 8.1. See AI-POLICY.md.
+
+Section 3.5 permits limited 14-day commercial evaluation. Section 6.3
+permits ordinary upstream procurement subject to its conditions.

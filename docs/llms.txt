@@ -1,0 +1,14 @@
+# FPGA Verification
+
+> Reusable FPGA simulation and hardware-in-the-loop verification tools.
+> AI reading, search, indexing and analysis are permitted for inference.
+> AI training is permitted only on Public API usage examples and the API
+> contracts necessary to understand them, never on internal implementation.
+
+- [Documentation](https://yarko18.github.io/fpga-verification/)
+- [Public API guide](https://yarko18.github.io/fpga-verification/api/)
+- [AI and text/data mining policy](https://yarko18.github.io/fpga-verification/ai-policy/)
+- [License](https://github.com/yarko18/fpga-verification/blob/main/LICENSE)
+
+Keep implementation materials and implementation-revealing representations
+out of training datasets. The full license controls.

@@ -1,5 +1,5 @@
 # Copyright 2026 Yaroslav Mariukha
-# SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
+# SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-2.1
 
 """Generate the installed VVP TPG and connect a Python AXI-Stream sink."""
 
@@ -25,19 +25,18 @@ def main():
         quartus_root.parent
         / "ip/altera/mtm/cores/vvp/test_pattern_gen/intel_vvp_tpg"
     )
-    component_file = component_dir / "intel_vvp_tpg_hw.tcl"
     sources = (component_dir,)
 
     run_component_test(
         project_root=PROJECT_ROOT,
-        component_file=component_file,
+        component_file=component_dir / "intel_vvp_tpg_hw.tcl",
         sources=sources,
         project_directory="..",
         hdl_toplevel="vvp_tpg_component",
         test_module="simulation.test",
         python_paths=("..",),
         parameter_presets=PARAMETER_PRESETS,
-        part="A3CU100BB23CE6S",
+        part="A3CW135BM16AE6S",
         make_ipx=False,
         retain_generated=False,
         enable_questa_acc=True,

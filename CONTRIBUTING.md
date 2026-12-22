@@ -48,35 +48,33 @@ CLA acceptance records are private and handled according to
 [`PRIVACY-NOTICE.md`](PRIVACY-NOTICE.md). Do not put signatures, home
 addresses, or other private CLA information in a public pull request.
 
-## Pull request process
+## Issue-first contribution process
 
-1. Fork the repository.
-2. Create a branch for your changes.
-3. Make your changes.
-4. Run the tests.
-5. Open a pull request.
+1. Open a GitHub issue describing the proposed change.
+2. Fork the repository or create a branch solely to prepare the contribution.
+3. Make the proposed change and test the contribution.
+4. Open a pull request referencing the issue.
+5. Accept the applicable CLA before merge.
+6. The maintainer decides whether to merge the contribution.
 
-Please keep pull requests focused on a single change and follow the existing code style.
+Keep pull requests focused and follow existing code style. The contribution
+exception permits temporary publication of a fork or branch only as necessary
+for the contribution process. It does not authorize independent releases,
+distribution of modified packages, or use of modifications in an independent
+organizational or commercial project. After a contribution is merged, rejected,
+withdrawn or closed, remove the public modified fork or branch when it is no
+longer necessary, to the extent within your control. Personal private
+non-commercial modifications may be retained subject to the License.
 
-If you are planning a larger change, consider opening an issue first.
-
-## License-required contributions
-
-A pull request submitted to satisfy the FPGA Verification Commercial
-Reciprocity License 1.0 must also:
-
-- identify the Software version and Covered Change;
-- contain the complete non-secret Corresponding Source or an exact immutable
-  link permitted by the license;
-- include build, test, deployment, and self-hosting instructions where
-  applicable;
-- describe external dependencies and material runtime interactions; and
-- identify only the general category of any Protected Information removed.
+The CLA grants rights in submitted contributions; it is not permission for
+commercial use of the Software. Existing CLA version 1.0 remains applicable.
+All contribution activity is subject to the License, including Sections 6
+and 8.1. AI-assisted reading, debugging and preparation of contributions are
+permitted, but implementation code, patches, internal tests and derived
+representations must not enter training datasets. See
+[AI-POLICY.md](AI-POLICY.md).
 
 Never publish credentials, personal data, customer data, confidential product
-information, confidential test vectors, or other Protected Information. Follow
-the private security-disclosure procedure in the license when immediate
-publication would disclose an unremediated vulnerability.
-
-The contribution obligation is satisfied by submission of a complete and
-compliant pull request; acceptance or merge is not guaranteed.
+information, confidential test vectors, or other Protected Information.
+Report security-sensitive changes privately to `yarko@proton.me` before public
+disclosure where disclosure would expose an unremediated vulnerability.
