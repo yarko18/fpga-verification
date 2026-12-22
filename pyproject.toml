@@ -22,6 +22,7 @@ dependencies = [
     "numpy",
     "cocotb==2.0.1",
     "cocotbext-avalon>=0.2.0,<0.3.0",
+    "cocotbext-axi>=0.1.28,<0.2.0",
     "pyuvm==4.0.1",
     "pytest",
     "tabulate>=0.9,<1",

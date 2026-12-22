@@ -48,3 +48,26 @@ def test_questa_accepts_plain_component_manifest(tmp_path):
     spd = tmp_path / "plain.spd"
     spd.write_text('<simPackage><file path="endianity_swap.sv" /></simPackage>')
     assert _spd_hdl_sources(spd, simulator="questa") == [tmp_path / "endianity_swap.sv"]
+
+
+def test_nested_pro_manifests_select_mentor_sources(tmp_path):
+    """Filter child references and HDL variants before resolving their paths."""
+    child = tmp_path / "child"
+    child.mkdir()
+    (child / "core.spd").write_text('''<simPackage>
+        <file path="mentor/pkg.sv" simulator="modelsim" />
+        <file path="cadence/pkg.sv" simulator="ncsim" />
+        <file path="mentor/core.sv" simulator="modelsim" />
+        <file path="../top.spd" />
+    </simPackage>''')
+    spd = tmp_path / "top.spd"
+    spd.write_text('''<simPackage>
+        <file path="absent.spd" simulator="vcs" />
+        <file path="child/core.spd" simulator="modelsim" />
+        <file path="child/core.spd" />
+        <file path="child/mentor/pkg.sv" simulator="modelsim" />
+        <file path="wrapper.v" />
+    </simPackage>''')
+    assert _spd_hdl_sources(spd, simulator="questa") == [
+        child / "mentor/pkg.sv", child / "mentor/core.sv", tmp_path / "wrapper.v",
+    ]

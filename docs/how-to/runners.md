@@ -62,9 +62,9 @@ are used unchanged. One physical directory can serve several roles.
 | Argument | Consumed by | Describes | Stage |
 | --- | --- | --- | --- |
 | `project_root` | runner | base directory for relative paths; normally the folder containing `run_test.py`; default location for build artifacts and logs | planning, generation and simulation |
-| `sources` | simulator, `ip-generate` | RTL: `.v`/`.sv` files and recursively scanned directories; component flow: source-tree directories | build; in the component flow also the `ip-make-ipx` catalogue and matching generated HDL back to the original files |
+| `sources` | simulator, Quartus generation | RTL: `.v`/`.sv` files and recursively scanned directories; component flow: source-tree directories | build; in the component flow also the `ip-make-ipx` catalogue and matching generated HDL back to the original files |
 | `python_paths` | Python imports | where the test code lives: prepended to the planning process `sys.path` and to the simulator's `PYTHONPATH`, so `TEST_MODULES` and their packages resolve | matrix planning and simulation start |
-| `project_directory` | Quartus `ip-generate` | project context for generation; passed as `--project-directory`; required by the public component runner | component generation only |
+| `project_directory` | Quartus generation | project context: `--project-directory` for Standard/Lite, working directory for Pro tools; required by the public component runner | component generation only |
 
 For `simulation/kernel/run_test.py` with `project_root` set to its own folder:
 
@@ -186,10 +186,34 @@ applied to copied models; installed Quartus files are never modified.
 
 ## Generated component
 
-`run_component_test()` runs `ip-generate`, reads the generated `.spd` file,
-joins generated composition HDL with source HDL, adds selected tool models,
-then calls the internal RTL backend. The normal generated directory is
-temporary.
+`run_component_test()` detects the selected Quartus edition and version, then
+generates the component using that edition's tools:
+
+| Edition | Generation flow |
+| --- | --- |
+| Standard / Lite | `ip-make-ipx` → `ip-generate` → simulation HDL |
+| Pro | `ip-make-ipx` → `ip-deploy` → `.ip` variation → `qsys-generate` → simulation HDL |
+
+Select the installation through `QUARTUS_ROOTDIR` or `PATH`; see the
+[`.bashrc` example](../getting-started/install.md#linux-standard-and-pro-in-bashrc).
+The Python runner call stays the same. In Pro, `component_file` must be a Tcl
+component description. The runner obtains its declared component name from
+the Quartus catalogue (including linked `.iipx` indexes in Pro), applies
+`component_parameters`, and uses `hdl_toplevel`
+as the variation name. It does not add another system wrapper.
+
+For a plain RTL component, choose a variation name different from its RTL
+module name, for example `hdl_toplevel="stream_fifo_component"` for the
+`stream_fifo` module. Pro rejects an IP variation name that conflicts with
+the underlying HDL module.
+
+Both flows read the generated `.spd` manifest, join generated composition HDL
+with source HDL, add models from the selected Quartus installation, then call
+the internal RTL backend. The normal generated directory is temporary.
+For Questa, the manifest reader selects common HDL and entries marked
+`modelsim` or `questa`, including entries in nested manifests. This keeps
+simulation-only Mentor models and excludes the variants for other simulators.
+The runner reads the manifest directly; it does not execute `msim_setup.tcl`.
 
 Its `sources` argument has the same public name as the RTL runner argument, but
 component generation uses it as a set of source-tree directories for IP
@@ -244,13 +268,65 @@ The generation flow is:
 sources
   -> ip-make-ipx --thorough-descent
   -> generated components catalogue
-  -> ip-generate
+  -> Standard/Lite: ip-generate
+     Pro: ip-deploy -> qsys-generate
   -> generated composition HDL + original source HDL
   -> internal RTL backend
 ```
 
 Useful component options include `part`, `project_directory`,
 `quartus_model_files`, `ip_search_paths` and `make_ipx`.
+
+With `make_ipx=False`, dependency discovery relies on `ip_search_paths` and the
+Quartus catalogue. Pro still creates a small index to identify the requested
+Tcl component, so `ip-make-ipx` is required. Generation logs retain commands
+from every stage. A Pro generation error does not trigger a retry with Standard.
+
+The Pro flow uses Altera's documented
+[`ip-deploy`](https://docs.altera.com/r/docs/683609/26.1/quartus-prime-pro-edition-user-guide-platform-designer/generate-an-ip-variation-file-with-ip-deploy)
+and
+[`qsys-generate`](https://docs.altera.com/r/docs/683609/26.3/quartus-prime-pro-edition-user-guide-platform-designer/qsys-generate-command-line-options)
+interfaces. The component and its dependencies must support the selected
+Quartus edition and target device; choosing Pro does not migrate vendor IP.
+
+For a component created in the Pro Component Editor, include its RTL in a
+`SIM_VERILOG` file set as well as `QUARTUS_SYNTH`. Start with
+`generate_only=True` to inspect the generated HDL before adding simulation
+tests. A successful generation of a simple RTL component does not validate
+composition callbacks or vendor dependencies in other components.
+
+### Installed VIP and VVP components
+
+Quartus Pro includes two video IP families, relative to its installation root
+(the parent of `QUARTUS_ROOTDIR`):
+
+| Family | Component location |
+| --- | --- |
+| Video and Image Processing (VIP) | `ip/altera/vip` |
+| Video and Vision Processing (VVP) | `ip/altera/mtm/cores/vvp` |
+
+Pass the chosen component's `_hw.tcl` as `component_file`. Use `sources=()`
+and `make_ipx=False` when there are no local HDL dependencies: the installed
+Quartus catalogue provides the vendor dependencies, and Pro indexes the
+requested component separately. Do not add the whole installation to `sources`.
+Set `part` to a device supported by that IP; presence in the installation does
+not mean support for every device family.
+
+Use the Pro environment from [installation](../getting-started/install.md),
+then run the testbench with Questa:
+
+```bash
+SIM=questa python run_test.py
+```
+
+Encrypted Mentor simulation models require a compatible Questa installation
+and any required licenses. Selecting Pro does not make these models usable
+with Verilator. `generate_only=True` checks HDL generation and source
+collection; successful generation does not establish that simulation passes.
+
+The testbench must also match the IP's interfaces. For example, VVP components
+with AXI streaming ports need matching BFMs; the Avalon-ST `VIPAgent` cannot
+drive those ports directly.
 
 ## One configuration for HDL and cocotb
 

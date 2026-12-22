@@ -591,12 +591,12 @@ class SimulationRunnerDefaultTests(unittest.TestCase):
         with (
             TemporaryDirectory() as temporary_dir,
             patch(
-                "fpga_verification.altera.quartus.component.resolve_quartus_root",
-                return_value=Path(temporary_dir) / "quartus",
-            ),
-            patch(
-                "fpga_verification.altera.quartus.component._executable",
-                return_value="ip-generate",
+                "fpga_verification.altera.quartus.component.detect_quartus",
+                return_value=Mock(
+                    edition="Standard", version="23.1std.1", root=Path(temporary_dir),
+                    tool=Mock(return_value="ip-generate"),
+                    environment=Mock(return_value={}),
+                ),
             ),
             patch(
                 "fpga_verification.altera.quartus.component._run_command",
