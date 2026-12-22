@@ -5,6 +5,11 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 # Changelog
 
+## Unreleased
+
+- Centralize Quartus installation lookup and simplify the installed VIP example:
+  use temporary generated files and the normal Questa launch mode.
+
 ## 1.6.2 - 21/12/2026
 
 - Add installed vendor `Frame Buffer` VIP example

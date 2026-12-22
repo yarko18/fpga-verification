@@ -7,7 +7,8 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 This example simulates the Frame Buffer II reader from the installed Quartus
 Video and Image Processing Suite. No vendor RTL is included in the repository.
-The runner locates the catalogue component relative to `ip-generate`:
+The library selects Quartus from `QUARTUS_ROOTDIR`, or from tools on `PATH`.
+The example locates the catalogue component inside that installation:
 `ip/altera/vip/ip_library/full_ip/alt_vip_cl_vfb/alt_vip_cl_vfb_hw.tcl`.
 
 The pyuvm environment connects an Avalon-MM control master, a sparse byte
@@ -21,8 +22,9 @@ clocks and 32 × 32 frames with two parallel 8-bit color planes.
 
 ## Run
 
-Install Quartus with the legacy VIP IP and Questa, and put `ip-generate` and
-the Questa executables on PATH. This example currently supports Questa only.
+Install Quartus Standard with the legacy VIP IP and put the Questa executables
+on `PATH`. Select Quartus with `QUARTUS_ROOTDIR` or put its tools on `PATH`.
+This example currently supports Questa only.
 
 ```bash
 cd examples/intel_vip_frame_buffer/simulation
@@ -32,8 +34,7 @@ SIM=questa python run_test.py --test ControlGo --seed 12345
 
 The image generator uses `make_rng()`, which derives its seed from
 `cocotb.RANDOM_SEED` (set by the runner through `COCOTB_RANDOM_SEED`).
-Set `QUESTA_BATCH=1` to request batch mode in restricted shells.
 
 The runner uses `make_ipx=False` because the component is already in the
-Quartus catalogue. Generated HDL is retained locally for inspection
-(`retain_generated=True`) and excluded from Git.
+Quartus catalogue. Generated HDL is temporary (`retain_generated=False`).
+Set `retain_generated=True` when you need to inspect the generated files.

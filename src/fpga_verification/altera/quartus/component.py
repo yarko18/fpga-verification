@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 import hashlib
+import os
 import shutil
 import subprocess
 import tempfile
@@ -12,6 +13,8 @@ from pathlib import Path
 from fpga_verification.altera.quartus._simulation_fixes import (
     prepare_simulation_models,
 )
+
+from ._installation import _executable, resolve_quartus_root
 
 
 def _resolve_path(project_root, path):
@@ -80,12 +83,11 @@ def _use_original_sources(project_root, sources, generated_sources):
     return sources, retained_generated
 
 
-def _quartus_sim_sources(ip_generate, model_files):
+def _quartus_sim_sources(quartus_root, model_files):
     if not model_files:
         return []
 
-    quartus_root = Path(ip_generate).resolve().parents[2]
-    sim_lib = quartus_root / "eda" / "sim_lib"
+    sim_lib = Path(quartus_root) / "eda" / "sim_lib"
     sources = [sim_lib / file_name for file_name in model_files]
     missing = [source for source in sources if not source.exists()]
 
@@ -111,9 +113,9 @@ def _clean_directory(path):
     path.mkdir(parents=True)
 
 
-def _run_command(command, cwd, log_path=None, append_log=False):
+def _run_command(command, cwd, log_path=None, append_log=False, env=None):
     if log_path is None:
-        subprocess.run(command, cwd=cwd, check=True)
+        subprocess.run(command, cwd=cwd, check=True, env=env)
         return
 
     log_path = Path(log_path)
@@ -132,19 +134,23 @@ def _run_command(command, cwd, log_path=None, append_log=False):
                 stdout=log,
                 stderr=subprocess.STDOUT,
                 text=True,
+                env=env,
             )
         except subprocess.CalledProcessError:
             print(f"Command failed, see {log_path}", flush=True)
             raise
 
 
-def _make_ipx(project_root, sources, output_dir, log_path=None, append_log=False):
+def _make_ipx(
+    project_root, sources, output_dir, *, quartus_root, env,
+    log_path=None, append_log=False,
+):
     if not sources:
         return None
 
-    ip_make_ipx = shutil.which("ip-make-ipx") or shutil.which("ip-make-ipx.exe")
+    ip_make_ipx = _executable(quartus_root / "sopc_builder" / "bin", "ip-make-ipx")
     if ip_make_ipx is None:
-        raise FileNotFoundError("ip-make-ipx is not available on PATH")
+        raise FileNotFoundError(f"ip-make-ipx is missing from {quartus_root / 'sopc_builder/bin'}")
 
     ipx_path = Path(output_dir) / "components.ipx"
     source_directory = ",".join(
@@ -162,6 +168,7 @@ def _make_ipx(project_root, sources, output_dir, log_path=None, append_log=False
         cwd=project_root,
         log_path=log_path,
         append_log=append_log,
+        env=env,
     )
 
     return ipx_path
@@ -218,9 +225,22 @@ def prepare_component_simulation(
     else:
         project_directory = _resolve_path(project_root, project_directory)
 
-    ip_generate = shutil.which("ip-generate")
+    quartus_root = resolve_quartus_root()
+    designer_bin = quartus_root / "sopc_builder" / "bin"
+    ip_generate = _executable(designer_bin, "ip-generate")
     if ip_generate is None:
-        raise FileNotFoundError("ip-generate is not available on PATH")
+        raise FileNotFoundError(
+            f"ip-generate is missing from {designer_bin}. "
+            "This runner requires Quartus Standard/Lite; tools from another "
+            "installation will not be used."
+        )
+    env = os.environ.copy()
+    env["QUARTUS_ROOTDIR"] = str(quartus_root)
+    env["QSYS_ROOTDIR"] = str(designer_bin)
+    env["QUARTUS_SIM_LIB"] = str(quartus_root / "eda" / "sim_lib")
+    env["PATH"] = os.pathsep.join((
+        str(designer_bin), str(quartus_root / "bin"), env.get("PATH", ""),
+    ))
 
     if component_parameters is None:
         component_parameters = {}
@@ -257,6 +277,8 @@ def prepare_component_simulation(
                 project_root,
                 sources if ipx_source_dirs is None else ipx_source_dirs,
                 output_dir,
+                quartus_root=quartus_root,
+                env=env,
                 log_path=ip_generate_log,
                 append_log=log_has_content,
             )
@@ -291,6 +313,7 @@ def prepare_component_simulation(
             cwd=project_root,
             log_path=ip_generate_log,
             append_log=log_has_content,
+            env=env,
         )
 
         generated_sources = _spd_hdl_sources(spd_path, simulator=simulator)
@@ -302,7 +325,7 @@ def prepare_component_simulation(
         )
         _remove_empty_directories(output_dir)
         model_sources = prepare_simulation_models(
-            _quartus_sim_sources(ip_generate, quartus_model_files),
+            _quartus_sim_sources(quartus_root, quartus_model_files),
             simulator=simulator,
             output_dir=artifacts_root / "logs" / "simulation_models",
             enabled=apply_simulation_fixes,

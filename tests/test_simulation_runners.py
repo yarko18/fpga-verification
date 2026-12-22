@@ -591,7 +591,11 @@ class SimulationRunnerDefaultTests(unittest.TestCase):
         with (
             TemporaryDirectory() as temporary_dir,
             patch(
-                "fpga_verification.altera.quartus.component.shutil.which",
+                "fpga_verification.altera.quartus.component.resolve_quartus_root",
+                return_value=Path(temporary_dir) / "quartus",
+            ),
+            patch(
+                "fpga_verification.altera.quartus.component._executable",
                 return_value="ip-generate",
             ),
             patch(
