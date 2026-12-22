@@ -5,6 +5,11 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-2.1
 
 # Changelog
 
+## Unreleased
+
+- Support Avalon-MM fixed read/write wait times in the control agent and
+  monitor; require `cocotbext-avalon>=0.2.1`.
+
 ## 2.0.1 - 22/12/2026
 
 - Add `Quartus Pro` support.

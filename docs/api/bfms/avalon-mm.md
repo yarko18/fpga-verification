@@ -103,6 +103,8 @@ task and currently returns `None`.
 | `clock` | required | Interface clock. |
 | `reset` | `None` | Optional reset used by `wait_reset_release()`; the master does not drive it. |
 | `read_response_latency` | `0` | Additional clocks before sampling `readdata` when `readdatavalid` is absent. Must be non-negative. |
+| `read_wait_time` | `0` | Extra request cycles before a read is accepted, corresponding to `readWaitTime`. |
+| `write_wait_time` | `0` | Extra request cycles before a write is accepted, corresponding to `writeWaitTime`. |
 | `default_byteenable` | all lanes | Byte mask used when an access omits `byteenable`. |
 | `packet_logging` | `False` | Logs completed accesses when enabled. |
 | `packet_log_level` | `logging.INFO` | Numeric level or standard level name. |
@@ -122,8 +124,21 @@ task and currently returns `None`.
 | `set_packet_logging(enable, level=None)` | Changes access logging at runtime. |
 
 Addresses and write data are checked against their signal widths. A timeout
-while waiting for `waitrequest` or `readdatavalid` raises `TimeoutError` with
+while waiting for acceptance (fixed wait or `waitrequest`) or `readdatavalid` raises `TimeoutError` with
 the interface label and address.
+
+Fixed wait times must be non-negative integers in clock cycles. A value of N
+holds the request for N waiting edges plus the acceptance edge. Nonzero fixed
+wait times require a bus without `waitrequest`; they do not replace
+`read_response_latency`, which applies after acceptance. An acceptance timeout
+deasserts the request. Set `timeout_cycles` greater than the fixed wait time.
+
+`AvalonMMAgent` and `AvalonMMMonitor` accept the same `read_wait_time` and
+`write_wait_time` keyword arguments. The agent configures both master and
+monitor; a separately constructed monitor must use matching values. The
+monitor publishes one transaction at acceptance, discards pending requests on
+reset, and reports a request that changes or ends before its fixed wait expires.
+See the [control-port example](../../how-to/control-and-memory.md#fixed-wait-control-ports).
 
 ## `AvalonMMSlaveBFM`
 

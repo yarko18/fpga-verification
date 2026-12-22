@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-2.1
 
 import logging
+from operator import index
 
 from cocotb.triggers import RisingEdge
 from pyuvm import (
@@ -65,6 +66,16 @@ def _byteenable_width(bus):
     return 0
 
 
+def _fixed_wait_times(bus, read_wait_time, write_wait_time):
+    read_wait_time = index(read_wait_time)
+    write_wait_time = index(write_wait_time)
+    if read_wait_time < 0 or write_wait_time < 0:
+        raise ValueError("Avalon-MM fixed wait times must be non-negative")
+    if bus.waitrequest is not None and (read_wait_time or write_wait_time):
+        raise ValueError("Avalon-MM fixed wait times require a bus without waitrequest")
+    return read_wait_time, write_wait_time
+
+
 class AvalonMMMonitor(uvm_monitor):
     """Passively observes accepted Avalon-MM read/write requests."""
 
@@ -78,12 +89,20 @@ class AvalonMMMonitor(uvm_monitor):
         reset_active_level=True,
         packet_logging=False,
         packet_log_level=logging.INFO,
+        *,
+        read_wait_time=0,
+        write_wait_time=0,
     ):
         super().__init__(name, parent)
         self.bus = bus
         self.clock = clock
         self.reset = reset
         self.reset_active_level = bool(reset_active_level)
+        self.read_wait_time, self.write_wait_time = _fixed_wait_times(
+            bus, read_wait_time, write_wait_time,
+        )
+        self._pending_transaction = None
+        self._wait_cycles = 0
         self.packet_logging = bool(packet_logging)
         self.packet_log_level = _normalize_log_level(packet_log_level)
         self.label = _bus_label(bus)
@@ -95,6 +114,8 @@ class AvalonMMMonitor(uvm_monitor):
             await RisingEdge(self.clock)
 
             if self._reset_active():
+                self._pending_transaction = None
+                self._wait_cycles = 0
                 continue
 
             if self._waitrequest_active():
@@ -108,9 +129,22 @@ class AvalonMMMonitor(uvm_monitor):
                     f"{self.label}: Avalon-MM read and write asserted together"
                 )
             if not read and not write:
+                if self._pending_transaction is not None:
+                    raise RuntimeError(f"{self.label}: request ended before fixed wait completed")
                 continue
 
             transaction = self._sample_transaction("write" if write else "read")
+            if self.bus.waitrequest is None:
+                wait_time = self.write_wait_time if write else self.read_wait_time
+                if self._pending_transaction is None:
+                    self._pending_transaction = transaction
+                elif transaction != self._pending_transaction:
+                    raise RuntimeError(f"{self.label}: request changed during fixed wait")
+                if self._wait_cycles < wait_time:
+                    self._wait_cycles += 1
+                    continue
+                self._pending_transaction = None
+                self._wait_cycles = 0
             self.analysis_port.write(transaction)
 
             if self.packet_logging:
@@ -183,6 +217,9 @@ class AvalonMMAgent(uvm_agent):
         default_byteenable=None,
         packet_logging=False,
         packet_log_level=logging.INFO,
+        *,
+        read_wait_time=0,
+        write_wait_time=0,
     ):
         super().__init__(name, parent)
         self.bus = bus
@@ -191,6 +228,9 @@ class AvalonMMAgent(uvm_agent):
         self.reset_active_level = bool(reset_active_level)
         self._requested_is_active = is_active
         self.read_response_latency = int(read_response_latency)
+        self.read_wait_time, self.write_wait_time = _fixed_wait_times(
+            bus, read_wait_time, write_wait_time,
+        )
         self.default_byteenable = default_byteenable
         self.packet_logging = bool(packet_logging)
         self.packet_log_level = _normalize_log_level(packet_log_level)
@@ -211,6 +251,8 @@ class AvalonMMAgent(uvm_agent):
             reset_active_level=self.reset_active_level,
             packet_logging=self.packet_logging and not self.active(),
             packet_log_level=self.packet_log_level,
+            read_wait_time=self.read_wait_time,
+            write_wait_time=self.write_wait_time,
         )
 
         if self.active():
@@ -219,6 +261,8 @@ class AvalonMMAgent(uvm_agent):
                 self.clock,
                 self.reset,
                 read_response_latency=self.read_response_latency,
+                read_wait_time=self.read_wait_time,
+                write_wait_time=self.write_wait_time,
                 default_byteenable=self.default_byteenable,
                 packet_logging=self.packet_logging,
                 packet_log_level=self.packet_log_level,

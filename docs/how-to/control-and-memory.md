@@ -25,7 +25,7 @@ DUT memory accesses, shared byte memory, and model-state updates. -->
 
 `AvalonMMMasterBFM` is a lightweight, single-transaction host. It supports
 reads, writes, read-modify-write, polling, timeouts, optional byte enables and
-`waitrequest`. It does not issue bursts or multiple outstanding reads.
+`waitrequest`, or fixed request wait times. It does not issue bursts or multiple outstanding reads.
 
 This example assumes an active-high reset, a command register at address 0,
 and a status bit at address 4 that remains set after completion. Adapt the
@@ -136,6 +136,39 @@ control_agent = AvalonMMAgent(
     clock=dut.clk, reset=dut.reset, packet_logging=True,
 )
 ```
+
+### Fixed-wait control ports
+
+Some control ports have no `waitrequest` signal. Their interface declaration
+instead specifies `readWaitTime` and `writeWaitTime`. Pass these values to the
+agent so the master holds each request long enough and the monitor records
+only one accepted transaction:
+
+```python
+from pyuvm import uvm_active_passive_enum
+
+control_agent = AvalonMMAgent(
+    "control", parent,
+    bus=AvalonMMBus.from_prefix(dut, "control"),
+    clock=dut.control_clk, reset=dut.control_reset,
+    is_active=uvm_active_passive_enum.UVM_ACTIVE,
+    read_wait_time=5,
+    write_wait_time=1,
+    read_response_latency=0,
+)
+```
+
+| Setting | Meaning |
+| --- | --- |
+| `read_wait_time=5` | Hold the read request for five waiting edges and one acceptance edge. |
+| `write_wait_time=1` | Hold the write request for one waiting edge and one acceptance edge. |
+| `read_response_latency=0` | Sample read data at acceptance, with no additional response delay. |
+
+Both wait times default to zero and use clock cycles (`timingUnits=Cycles`).
+Nonzero values cannot be combined with a `waitrequest` signal. For a direct
+`AvalonMMMasterBFM`, use the same arguments; configure a separate monitor with
+matching values. A `read_response_latency` delay alone does not extend the request.
+This follows the [Avalon fixed-wait transfer contract](https://docs.altera.com/r/docs/683091/22.3/avalon-interface-specifications/read-and-write-transfers-with-fixed-wait-states).
 
 ## DMA model
 
