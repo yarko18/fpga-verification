@@ -21,4 +21,6 @@ be installed. Change `part` in `run_test.py` for another supported device.
 `run_component_test()` generates the installed vendor `_hw.tcl` through
 `ip-deploy` and `qsys-generate`. No `.qsys` project or Intel-generated testbench
 is needed. `simulation/env.py` connects the Python sink directly to the IP.
-Generation, compilation and simulation have not yet been validated for this example.
+The library selects Quartus from `QUARTUS_ROOTDIR`, or from tools on `PATH`.
+Generated HDL is temporary (`retain_generated=False`); enable retention in
+`run_test.py` when you need to inspect it.

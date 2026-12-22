@@ -7,8 +7,10 @@ SPDX-License-Identifier: LicenseRef-FPGA-Verification-Commercial-Reciprocity-1.0
 
 ## Unreleased
 
+- Centralize Quartus installation lookup and simplify the VVP example:
+  use temporary generated files and the normal Questa launch mode.
 - Add a Quartus Pro VVP TPG smoke-test example with a Python AXI-Stream sink,
-  without VVP packet decoding (simulation validation pending).
+  without VVP packet decoding.
 - Detect the selected Quartus version and edition automatically, keeping
   generation tools and simulation models within one installation.
 - Add Quartus Pro component generation with `ip-deploy` and `qsys-generate`,

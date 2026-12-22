@@ -40,7 +40,7 @@ def test_detect_quartus_from_selected_root(tmp_path, version, edition):
     )
     with (
         patch.dict(os.environ, {"QUARTUS_ROOTDIR": str(root)}, clear=True),
-        patch("fpga_verification.altera.quartus._toolchain.shutil.which") as which,
+        patch("fpga_verification.altera.quartus._installation.shutil.which") as which,
         patch("fpga_verification.altera.quartus._toolchain.subprocess.run", return_value=result) as run,
     ):
         installation = detect_quartus()
@@ -59,7 +59,7 @@ def test_detect_quartus_from_split_pro_installation(tmp_path):
     with (
         patch.dict(os.environ, {}, clear=True),
         patch(
-            "fpga_verification.altera.quartus._toolchain.shutil.which",
+            "fpga_verification.altera.quartus._installation.shutil.which",
             side_effect=lambda name: str(generator) if name == "qsys-generate" else None,
         ),
         patch("fpga_verification.altera.quartus._toolchain.subprocess.run", return_value=result),

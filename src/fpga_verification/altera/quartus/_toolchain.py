@@ -5,26 +5,11 @@
 
 import os
 import re
-import shutil
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-
-def _executable(directory, name):
-    for suffix in ("", ".exe", ".bat"):
-        candidate = directory / (name + suffix)
-        if candidate.is_file() and os.access(candidate, os.X_OK):
-            return candidate
-    return None
-
-
-def _installation_root(executable):
-    for parent in Path(executable).resolve().parents:
-        for root in (parent, parent / "quartus"):
-            if _executable(root / "bin", "quartus_sh") is not None:
-                return root
-    raise FileNotFoundError(f"Cannot locate the Quartus installation containing {executable}")
+from ._installation import _executable, resolve_quartus_root
 
 
 @dataclass(frozen=True)
@@ -70,25 +55,8 @@ class QuartusInstallation:
 
 def detect_quartus():
     """Prefer QUARTUS_ROOTDIR, otherwise locate an installation through PATH."""
-    configured = os.environ.get("QUARTUS_ROOTDIR")
-    if configured:
-        root = Path(configured).expanduser().resolve()
-    else:
-        executable = None
-        for name in ("quartus_sh", "ip-generate", "qsys-generate"):
-            executable = shutil.which(name)
-            if executable is not None:
-                break
-        if executable is None:
-            raise FileNotFoundError(
-                "Quartus is not available. Set QUARTUS_ROOTDIR to the quartus "
-                "directory or put quartus_sh on PATH."
-            )
-        root = _installation_root(executable)
-
+    root = resolve_quartus_root()
     shell = _executable(root / "bin", "quartus_sh")
-    if shell is None:
-        raise FileNotFoundError(f"quartus_sh is missing from {root / 'bin'}")
     env = os.environ.copy()
     env["QUARTUS_ROOTDIR"] = str(root)
     result = subprocess.run(

@@ -21,7 +21,7 @@ own README.
 The first five projects support Questa and Verilator. The first four use direct
 cocotb tests; the remaining projects use pyuvm. The examples require no external
 component repository. `intel_vvp_tpg` uses vendor models from the Quartus Pro
-installation and selects Questa; its simulation has not yet been validated.
+installation and selects Questa.
 
 The VVP smoke test receives raw AXI-Stream frames ending at `TLAST`, without
 interpreting VVP packets or checking pixels. It generates the vendor `_hw.tcl`

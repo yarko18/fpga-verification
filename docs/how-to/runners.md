@@ -241,6 +241,22 @@ def run_generated_component(generate_only=False):
     )
 ```
 
+For installed vendor components, obtain the selected Quartus directory from
+the library instead of checking environment variables in each test:
+
+```python
+from fpga_verification.altera.quartus import resolve_quartus_root
+
+quartus_root = resolve_quartus_root()
+component_dir = quartus_root.parent / "ip/altera/vip/ip_library/full_ip/alt_vip_cl_vfb"
+```
+
+`resolve_quartus_root()` prefers `QUARTUS_ROOTDIR`, otherwise searches `PATH`.
+It returns the `quartus` directory, validates the installation, and reports
+missing setup centrally. An invalid explicit setting never falls back to
+another installation. Importing the helper does not require Quartus; plain RTL
+tests do not call it.
+
 Use `generate_only=True` to retain and return the generated directory without
 starting simulation. Use `retain_generated=True` after a normal run when a
 failed generated tree needs investigation. Generated trees are build artifacts,
