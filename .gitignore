@@ -17,3 +17,4 @@ sim_build_*/
 examples/adder_full/simulation/adder_full.xml
 .ip_generate_*/
 examples/intel_vip_frame_buffer/simulation/vfb_component.xml
+*.hex
